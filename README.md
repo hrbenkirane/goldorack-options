@@ -140,3 +140,7 @@ Left over from the copy and not loaded by anything: `lib/rebuild.js`, `public/st
 ## Not in the repository
 
 `data/` (settings and database copies), `certs/`, `node_modules/`, `.env`, logs.
+
+## Guide v2.0 (20 December 2026)
+
+`guide/OPTIONS_Funding_50K_Guide.pdf` is rewritten on the two setups of this app, the Level Break and Goldorack: the plan on one page, the levels, each setup step by step, the contract and the number of contracts, the routine with the app and with TradingView only, the order, the day in Bern time, and the limits of the 60-day count.
