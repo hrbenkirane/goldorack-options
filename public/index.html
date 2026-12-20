@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GoldorackOptions</title>
+  <link rel="icon" type="image/webp" href="logo.webp" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="theme.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img class="logo" src="logo.webp" alt="" width="40" height="40" />
+      <div>
+        <h1><span class="g">Goldorack</span>Options</h1>
+        <div class="sub" id="asof">Loading the scan…</div>
+      </div>
+    </div>
+    <div class="clock">
+      <span class="pill" id="phase">…</span>
+      <span class="clock-now" id="nyclock">--:--</span>
+      <span class="zones" id="zones" title="The time in Bern and in Dubai"></span>
+      <span class="sub" id="countdown"></span>
+    </div>
+
+    <div class="market" id="market" title="Is the whole market helping or fighting? SPY and QQQ against their VWAP and 9/20 EMA on 5-minute candles"></div>
+    <div class="actions">
+      <button id="notify" title="Sound and desktop alert when a signal fires">🔕 Alerts off</button>
+      <button id="openSettings">Settings</button>
+      <button id="refresh" class="primary">Refresh</button>
+      <button id="theme" title="Light / dark" aria-label="Switch light and dark">◐</button>
+    </div>
+  </header>
+
+  <!-- The tabs are listed in views.js (VIEWS). A section belongs to a tab through data-view; theme.css shows the
+       sections of the open tab. -->
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+
+  <main id="main">
+    <div class="errors" id="errors" hidden></div>
+
+    <!-- ============================================================ Today -->
+    <section data-view="today">
+      <div class="sechead"><h2 id="today">Today: the option picks on one board</h2><span class="muted small">click a row's setup to open it</span></div>
+      <div class="card" id="board"></div>
+      <p class="muted small" style="margin:8px 2px 0">One stock, one contract, one position at a time. A green cell is a signal on the candle that just closed; everything else is information.</p>
+      <div class="pmbar" style="margin-top:14px"><span class="muted small">Take today's picks with you before the bell:</span><a class="btn" href="/premarket" target="_blank" rel="noopener">Pre-market sheet (print / PDF)</a><a class="btn" href="/api/premarket.csv">Picks as CSV</a><a class="btn" href="/api/premarket.txt" title="In TradingView: watchlist menu, Import list, choose this file">TradingView watchlist</a></div>
+    </section>
+
+    <!-- ============================================================ Goldorack -->
+    <section data-view="goldorack">
+      <div class="sechead"><h2 id="picks">Goldorack: the option trade</h2><span class="muted small" id="rulesline"></span></div>
+      <div class="grid">
+        <article class="card pickcard" id="card-option"></article>
+      </div>
+    </section>
+
+    <section data-view="goldorack">
+      <div class="sechead">
+        <h2 id="detail">Chart and checklist</h2>
+        <div class="seg" id="focus" role="group" aria-label="Which stock to show"></div>
+      </div>
+      <div class="grid detail">
+        <div class="card">
+          <div class="charthead"><strong id="chartTitle"></strong><span class="legend" id="legend"></span></div>
+          <canvas id="chart" height="420"></canvas>
+          <div class="levels" id="levels"></div>
+        </div>
+        <div class="card">
+          <h3>Before you click</h3>
+          <ul class="checklist" id="checklist"></ul>
+          <h3 style="margin-top:16px">Why it is moving</h3>
+          <ul class="news" id="news"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section data-view="goldorack">
+      <div class="sechead"><h2 id="statistics">Statistics</h2><div class="ctl" id="statsCtl"></div></div>
+      <div class="grid tiles" id="stats"></div>
+      <div class="grid two" id="statCharts" style="margin-top:14px"></div>
+      <div class="dbinfo card" id="dbinfo"></div>
+      <details class="card fold"><summary>Latest signals in the database</summary><div class="tablewrap" id="recent"></div></details>
+    </section>
+
+    <!-- ============================================================ Levels (levels.js, lib/levels.js) -->
+    <section data-view="levels">
+      <div class="sechead"><h2 id="levelsHead">Levels: VWAP, Camarilla and yesterday's volume profile</h2><div class="seg" id="lvPick" role="group" aria-label="Which stock"></div></div>
+      <p class="muted small" id="lvSub" style="margin:0 0 10px"></p>
+      <div class="grid detail">
+        <div class="card">
+          <div class="charthead"><strong id="lvChartTitle"></strong><span class="legend livelegend" id="lvLegend"></span></div>
+          <canvas id="lvChart" height="440"></canvas>
+        </div>
+        <div class="card">
+          <h3>Where the price is now</h3>
+          <div id="lvWhere"></div>
+          <h3 style="margin-top:16px">The levels</h3>
+          <div class="tablewrap" id="lvTable"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>How to use it</h3>
+        <ol class="azsteps">
+          <li><b>Calls</b> only when the price is above VWAP and above yesterday's value area high and Camarilla H3.</li>
+          <li><b>Puts</b> only when the price is below VWAP and below yesterday's value area low and Camarilla L3.</li>
+          <li>Do not buy into a level that is closer than your target: the table marks the levels that stand in the way.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============================================================ Level Break: the second entry strategy
+         (the place that was kept for "Options setup"). Rule: lib/levelbreak.js. Page: lvlbreak.js. -->
+    <section data-view="levelbreak">
+      <div class="sechead"><h2 id="lbHead">Level Break: the first close beyond yesterday's value area and H3 / L3</h2><div class="seg" id="lbPick" role="group" aria-label="Which stock"></div></div>
+      <div class="grid detail">
+        <div class="card pickcard" id="lbCard" aria-live="polite"><div class="empty">Loading…</div></div>
+        <div>
+          <div class="card">
+            <div class="charthead"><strong id="lbChartTitle"></strong><span class="legend livelegend" id="lbLegend"></span></div>
+            <canvas id="lbChart" height="420"></canvas>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <h3>The contract and the prop firm</h3>
+            <ul class="checklist" id="lbChecks"></ul>
+          </div>
+        </div>
+      </div>
+      <div class="sechead" style="margin-top:22px"><h2>Level Break statistics <span class="muted small">this app's own record</span></h2></div>
+      <div id="lbStats"></div>
+      <div class="grid two" style="margin-top:14px">
+        <div class="card">
+          <h3>How to trade it</h3>
+          <ol class="azsteps">
+            <li>Wait 15 minutes after the open: the first two candles do not count.</li>
+            <li>Take the <b>first</b> 5-minute close beyond yesterday's value area <b>and</b> H3 (calls) or L3 (puts), when that candle closes between 09:45 and 10:30 New York. A later or earlier first break: no trade that day.</li>
+            <li>The close is on the right side of VWAP, and SPY is on the same side of its own VWAP.</li>
+            <li>Stop under the level (calls) or above it (puts): the card gives the price on the stock.</li>
+            <li>Contract: 5 to 14 days to expiry, delta 0.50 to 0.65, spread under 10%.</li>
+            <li>Target 1.5R or 2R on the stock. Close the option when the <b>stock</b> hits the stop or the target.</li>
+            <li>Out by 15:45 New York, whatever the price.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>Research note <span class="muted">a fixed count, not live data</span></h3>
+          <p>60-day count on 30 liquid option names, 28 Sep–18 Dec 2026, counted on the stock: 280 trades · 55% reached 1R · 45% reached 1.5R · 34% reached 2R (+0.25R a trade at 2R). Index ETFs only: 41% reached 2R (78 trades). Puts carried it; the market fell in the second half. Option spread and time decay are not in these numbers.</p>
+          <p class="muted">For comparison: Goldorack on the same names: 28% reached 2R (+0.26R a trade).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ Scanner -->
+    <section data-view="scanner">
+      <div class="sechead"><h2 id="scan">Scanner</h2><span class="muted small" id="scaninfo"></span></div>
+      <div class="card"><h3>Stocks for options <span class="muted">big and liquid, gapped up or down: calls or puts</span></h3><div class="bars" id="bars-option"></div></div>
+      <details class="card fold"><summary>All scanner numbers, rule by rule</summary><div class="tablewrap" id="table"></div></details>
+    </section>
+
+    <!-- ============================================================ My trades -->
+    <section data-view="journal">
+      <div class="sechead"><h2 id="journal">Your trades</h2><div class="ctl"><button id="logTrade" class="primary">Log a trade</button></div></div>
+      <div class="grid tiles" id="jtiles"></div>
+      <div class="grid two" id="jcharts" style="margin-top:14px"></div>
+      <details class="card fold" open><summary>The trades you logged</summary><div class="tablewrap" id="jtable"></div></details>
+    </section>
+
+    <!-- ============================================================ Account -->
+    <section data-view="account">
+      <div class="sechead"><h2 id="accounts">Your prop account</h2><span class="muted small" id="firmsnote"></span></div>
+      <div id="firmCards"></div>
+    </section>
+
+    <!-- ============================================================ Learn (learn.js) -->
+    <section data-view="learn">
+      <div class="sechead"><h2 id="learn">Learn: day trading bought options with Goldorack</h2></div>
+      <div id="learnBody"></div>
+      <details class="card fold">
+        <summary>How GoldorackOptions chooses and trades</summary>
+        <div class="howto">
+          <h3>1. The scanner</h3>
+          <p>It looks for big, heavily traded companies that gapped up or down before the open: a gap of 1.5% or more, 50,000+ shares before the open, a market value of $2 billion or more, a share price of $15 or more and 2 million shares a day on average. Their options have the tightest prices.</p>
+          <p>Each stock gets a score from 0 to 100 from gap size, pre-market volume, relative volume, range, liquidity and catalyst. A stock <strong>qualifies</strong> when it passes every rule of the gappers scan from Andrew Aziz's <em>How to Day Trade for a Living</em> (gap 2%+, 50,000+ shares pre-market, average volume 500,000+, Average True Range 50 cents+, relative volume 1.5+ after the open, a catalyst) and scores 60 or more. Anything else is no trade.</p>
+          <h3>2. The entry (Goldorack, 5-minute candles of the stock)</h3>
+          <p>All four must agree on a closed candle. <strong>Calls:</strong> EMA 9 &gt; 20 &gt; 50 &gt; 200, price above VWAP, RSI above its average and between 57 and 86, four green Genesis Matrix dots. <strong>Puts:</strong> the mirror image, with RSI between 34 and 43. Only inside the trade window.</p>
+          <h3>3. The contract</h3>
+          <p>Options are only bought, never sold. The nearest expiry at least 5 days away and at most 21, the strike whose delta is closest to 0.55, a real bid and a spread of 10% or less.</p>
+          <h3>4. The trade</h3>
+          <p>The stop and the targets are prices of the <strong>stock</strong>: stop = 2 x ATR of the 5-minute chart, targets 1R, 1.2R and 1.5R. Contracts = risk ÷ what one contract loses when the stock reaches its stop. The risk is the size of your phase: $400 in the evaluation, $200 on a funded account (Settings). Grade A or B = take it, C = skip.</p>
+          <p class="muted">Scan data is about 15 minutes delayed, option prices too; candles arrive a few seconds after they close. Take the live premium from your platform before you send the order.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <dialog id="settings">
+    <form method="dialog" id="settingsForm">
+      <h2>Settings</h2>
+      <div class="formgrid" id="settingsFields"></div>
+      <div class="actions end"><button value="cancel">Cancel</button><button id="saveSettings" class="primary" value="save">Save</button></div>
+    </form>
+  </dialog>
+  <dialog id="tradeDlg">
+    <form method="dialog" id="tradeForm">
+      <h2 id="tradeTitle">Log a trade</h2>
+      <div class="formgrid" id="tradeFields"></div>
+      <div class="note" id="tradeErr" style="color:var(--badtext)"></div>
+      <div class="actions end"><button value="cancel">Cancel</button><button class="primary" value="save">Save</button></div>
+    </form>
+  </dialog>
+  <script src="app.js"></script>
+  <script src="ui2.js"></script>
+  <script src="levels.js"></script>
+  <script src="lvlbreak.js"></script>
+  <script src="learn.js"></script>
+  <script src="views.js"></script>
+</body>
+</html>

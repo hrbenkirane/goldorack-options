@@ -1,0 +1,506 @@
+//@version=6
+indicator("Goldorack Options Dashboard · calls and puts, bought only", shorttitle = "GR Options", overlay = true)
+
+// Put it on the 5-minute chart of the STOCK. Options are only ever bought here (Vanquish Trader):
+//   Goldorack long  → buy a CALL        Goldorack short → buy a PUT
+// The trade is managed on the stock: the stock's stop and the stock's target decide the exit, not the premium.
+// TradingView has no option chain, so the option's bid, ask and delta are typed in from the broker's chain.
+// The table then shows what one contract loses at the stock's stop and how many contracts fit the risk.
+// It matches the GoldorackOptions app (lib/setup.js and lib/options.js). Times are New York.
+//
+// LEVEL BREAK (the second setup, the "LEVEL BREAK" rows of the table; lib/levelbreak.js in the app):
+//   up = the higher of yesterday's value area high and Camarilla H3; dn = the lower of the value area low and L3.
+//   Calls: the first 5-minute close of the day above up (the candle before closed at or under it) and above the
+//   session VWAP. Puts: the mirror under dn. Only the first break of the day counts; it is traded when the candle
+//   closes between 09:45 and 10:30 New York and SPY is on the same side of its own VWAP.
+//   Stop: min(candle low, up) - 0.25 x ATR(14) for calls, max(candle high, dn) + 0.25 x ATR for puts, at least
+//   0.5 x ATR away. Targets 1R, 1.5R and 2R on the stock.
+//   The value area here is an estimate from yesterday's candles on this chart. If you draw the Fixed Range Volume
+//   Profile yourself, type its VAH and VAL into the settings.
+
+// ───────────────────────── Inputs ─────────────────────────
+grpO = "The option (type these in from the chain)"
+optBid   = input.float(0, "Bid ($)", minval = 0, step = 0.05, group = grpO, inline = "q")
+optAsk   = input.float(0, "Ask ($)", minval = 0, step = 0.05, group = grpO, inline = "q")
+optDelta = input.float(0.55, "Delta (0.55 for a call and for a put: no minus sign)", minval = 0.05, maxval = 1, step = 0.01, group = grpO)
+wantDelta = input.float(0.55, "Delta to look for", minval = 0.1, maxval = 1, step = 0.05, group = grpO)
+minDte   = input.int(5,  "Expiry: at least days away", minval = 0, group = grpO, inline = "d")
+maxDte   = input.int(21, "at most", minval = 1, group = grpO, inline = "d")
+maxSpread = input.float(10, "Widest spread, % of the price", minval = 1, group = grpO)
+
+grpE = "EMAs / VWAP"
+len1 = input.int(9,   "EMA 1", group = grpE, inline = "e")
+len2 = input.int(20,  "EMA 2", group = grpE, inline = "e")
+len3 = input.int(50,  "EMA 3", group = grpE, inline = "e")
+len4 = input.int(200, "EMA 4", group = grpE, inline = "e")
+showEma  = input.bool(true, "Plot EMAs", group = grpE)
+showVwap = input.bool(true, "Plot VWAP", group = grpE)
+
+grpR = "RSI (stocks: call zone 57 to 86, put zone 34 to 43)"
+rsiLen      = input.int(14, "RSI length", group = grpR)
+rsiMaLen    = input.int(14, "RSI average length", group = grpR)
+rsiLongMin  = input.float(57, "Call zone: RSI above", group = grpR, inline = "zl")
+rsiLongMax  = input.float(86, "and not above", group = grpR, inline = "zl")
+rsiShortMax = input.float(43, "Put zone: RSI below", group = grpR, inline = "zs")
+rsiShortMin = input.float(34, "and not below", group = grpR, inline = "zs")
+
+grpG = "Genesis Matrix"
+tviR    = input.int(12, "TVI r", group = grpG, inline = "t")
+tviS    = input.int(12, "s",     group = grpG, inline = "t")
+tviU    = input.int(5,  "u",     group = grpG, inline = "t")
+cciLen  = input.int(20, "CCI length", group = grpG)
+t3Len   = input.int(8,  "T3 length", group = grpG, inline = "t3")
+t3B     = input.float(0.618, "T3 factor", step = 0.001, group = grpG, inline = "t3")
+gannLen = input.int(10, "GannHiLo length", group = grpG)
+
+grpM = "Grade A / B / C"
+azizOk  = input.bool(true, "The stock has the Aziz ✓ tag (options always use Aziz)", group = grpM, tooltip = "Aziz ✓ = gap 2%+, relative volume 2+, news. For options the stock must also be big and busy: price $15+, market value $2 billion+, 2 million shares a day.")
+roomOk  = input.bool(true, "Room: the next level is at least one stop-distance away", group = grpM)
+mkt1    = input.symbol("AMEX:SPY", "Market 1", group = grpM, inline = "m")
+mkt2    = input.symbol("NASDAQ:QQQ", "Market 2", group = grpM, inline = "m")
+htfTf   = input.timeframe("60", "Trend timeframe 1", group = grpM, inline = "h")
+htfTf2  = input.timeframe("15", "Trend timeframe 2", group = grpM, inline = "h")
+
+grpK = "Risk and account (Vanquish Trader)"
+riskUsd  = input.float(200, "Risk 1 per trade ($, grade B)", minval = 1, group = grpK)
+riskUsd2 = input.float(400, "Risk 2 per trade ($, grade A)", minval = 1, group = grpK)
+atrLen   = input.int(14, "ATR length", group = grpK)
+atrMult  = input.float(2.0, "Stop on the stock: ATR x", minval = 0.5, step = 0.25, group = grpK)
+account  = input.float(50000, "Account size ($): the premium is paid in full", minval = 1000, group = grpK)
+ddPct    = input.float(5, "Loss limit, % of the account (trailing)", minval = 0.5, step = 0.5, group = grpK)
+
+grpL = "Level Break (first close beyond yesterday's value area and H3 / L3)"
+lbOn      = input.bool(true, "Show the Level Break rows, label and alert", group = grpL)
+lbLines   = input.bool(true, "Plot H3, L3, value area high and low", group = grpL)
+lbVahIn   = input.float(0, "Value area high by hand (0 = automatic)", minval = 0, group = grpL, inline = "va", tooltip = "From your own Fixed Range Volume Profile of yesterday's regular session. 0 = estimated from yesterday's candles on this chart.")
+lbValIn   = input.float(0, "low (0 = automatic)", minval = 0, group = grpL, inline = "va")
+lbRows    = input.int(60, "Price rows of the automatic volume profile", minval = 10, maxval = 200, group = grpL)
+lbSpyOn   = input.bool(true, "SPY must be on the same side of its own VWAP", group = grpL)
+
+grpD = "Display"
+posIn   = input.string("Bottom Left", "Dashboard position", options = ["Bottom Left", "Bottom Center", "Middle Left", "Top Left", "Top Center", "Top Right", "Bottom Right"], group = grpD)
+sizeIn  = input.string("Small", "Text size", options = ["Tiny", "Small", "Normal"], group = grpD)
+showSig = input.bool(true, "Show CALL / PUT markers", group = grpD)
+
+// ───────────────────────── Colours ─────────────────────────
+cBull  = color.new(#2BB673, 0)
+cBear  = color.new(#E5484D, 0)
+cBlue  = color.new(#3B82F6, 0)
+cGrey  = color.new(#8A97B0, 0)
+cBg    = color.new(#0E1525, 0)
+cBg2   = color.new(#152036, 0)
+cTxt   = color.new(#E6EAF2, 0)
+cGold  = color.new(#E0B44C, 0)
+cAmber = color.new(#B7791F, 0)
+cSlate = color.new(#334155, 0)
+
+// ───────────────────────── Helpers ─────────────────────────
+f_t3(src, len, b) =>
+    e1 = ta.ema(src, len)
+    e2 = ta.ema(e1, len)
+    e3 = ta.ema(e2, len)
+    e4 = ta.ema(e3, len)
+    e5 = ta.ema(e4, len)
+    e6 = ta.ema(e5, len)
+    c1 = -b * b * b
+    c2 = 3 * b * b + 3 * b * b * b
+    c3 = -6 * b * b - 3 * b - 3 * b * b * b
+    c4 = 1 + 3 * b + b * b * b + 3 * b * b
+    c1 * e6 + c2 * e5 + c3 * e4 + c4 * e3
+
+f_px(v) =>
+    str.tostring(v, "#,##0.00")
+
+f_trend(c, f, s) =>
+    c > s and f > s ? 1 : c < s and f < s ? -1 : 0
+
+// ───────────────────────── Goldorack: the four conditions, both sides ─────────────────────────
+e1 = ta.ema(close, len1)
+e2 = ta.ema(close, len2)
+e3 = ta.ema(close, len3)
+e4 = ta.ema(close, len4)
+vw = ta.vwap(hlc3)
+
+emaBull = e1 > e2 and e2 > e3 and e3 > e4
+emaBear = e1 < e2 and e2 < e3 and e3 < e4
+vwBull  = close > vw
+vwBear  = close < vw
+
+rsi     = ta.rsi(close, rsiLen)
+rsiMa   = ta.sma(rsi, rsiMaLen)
+rsiBull = rsi > rsiMa and rsi > rsiLongMin and rsi <= rsiLongMax
+rsiBear = rsi < rsiMa and rsi < rsiShortMax and rsi >= rsiShortMin
+
+upT  = (volume + (close - open) / syminfo.mintick) / 2
+dnT  = volume - upT
+num  = ta.ema(ta.ema(ta.ema(upT - dnT, tviR), tviS), tviU)
+den  = ta.ema(ta.ema(ta.ema(upT + dnT, tviR), tviS), tviU)
+tvi  = den != 0 ? 100 * num / den : 0.0
+g1   = tvi >= tvi[1] ? 1 : -1
+g2   = ta.cci(hlc3, cciLen) > 0 ? 1 : -1
+t3   = f_t3(close, t3Len, t3B)
+g3   = t3 >= t3[1] ? 1 : -1
+smaH = ta.sma(high, gannLen)
+smaL = ta.sma(low, gannLen)
+var int g4 = 0
+if close > smaH[1]
+    g4 := 1
+else if close < smaL[1]
+    g4 := -1
+genBull = g1 == 1 and g2 == 1 and g3 == 1 and g4 == 1
+genBear = g1 == -1 and g2 == -1 and g3 == -1 and g4 == -1
+
+bullCnt = (emaBull ? 1 : 0) + (vwBull ? 1 : 0) + (rsiBull ? 1 : 0) + (genBull ? 1 : 0)
+bearCnt = (emaBear ? 1 : 0) + (vwBear ? 1 : 0) + (rsiBear ? 1 : 0) + (genBear ? 1 : 0)
+bias    = bullCnt == 4 ? 1 : bearCnt == 4 ? -1 : 0
+
+// ───────────────────────── The day ─────────────────────────
+nyZone  = "America/New_York"
+hmClose = hour(time_close, nyZone) * 60 + minute(time_close, nyZone)
+regular = session.ismarket
+var float dayOpen = na
+var int   lastSig = 0
+if session.isfirstbar_regular
+    dayOpen := open
+    lastSig := 0
+prevClose = request.security(syminfo.tickerid, "D", close[1], lookahead = barmerge.lookahead_on)
+gapPct = not na(dayOpen) and prevClose > 0 ? (dayOpen - prevClose) / prevClose * 100 : na
+
+// ───────────────────────── Grade ─────────────────────────
+m1 = request.security(mkt1, timeframe.period, close > ta.vwap(hlc3) ? 1 : -1)
+m2 = request.security(mkt2, timeframe.period, close > ta.vwap(hlc3) ? 1 : -1)
+mktSide = m1 == 1 and m2 == 1 ? 1 : m1 == -1 and m2 == -1 ? -1 : 0
+[hC, hF, hS]    = request.security(syminfo.tickerid, htfTf,  [close[1], ta.ema(close, 20)[1], ta.ema(close, 50)[1]], lookahead = barmerge.lookahead_on)
+[h2C, h2F, h2S] = request.security(syminfo.tickerid, htfTf2, [close[1], ta.ema(close, 20)[1], ta.ema(close, 50)[1]], lookahead = barmerge.lookahead_on)
+tr1 = f_trend(hC, hF, hS)
+tr2 = f_trend(h2C, h2F, h2S)
+gapSide = na(gapPct) ? 0 : gapPct > 0 ? 1 : gapPct < 0 ? -1 : 0
+
+// grade of a signal in direction d (1 = call, -1 = put)
+f_points(d) =>
+    (gapSide == d ? 1 : 0) + (mktSide == d ? 1 : 0) + (tr1 == d and tr2 == d ? 1 : 0) + (roomOk ? 1 : 0)
+f_grade(d) =>
+    mktSide == -d or gapSide != d ? "C" : f_points(d) >= 3 ? "A" : "B"
+
+// ───────────────────────── Signals ─────────────────────────
+atr    = ta.atr(atrLen)
+inWin  = regular and hmClose >= 575 and hmClose <= 660          // candle closes from 09:35 to 11:00
+newSig = bias != 0 and inWin and lastSig != bias
+if newSig
+    lastSig := bias
+sigCall = newSig and bias == 1
+sigPut  = newSig and bias == -1
+
+// ───────────────────────── The option ─────────────────────────
+// What one contract loses when the stock reaches its stop: the option falls by about delta x the stop distance,
+// and you pay the spread once (in at the ask, out near the bid).
+haveOpt   = optAsk > 0 and optBid > 0 and optAsk >= optBid
+mid       = (optBid + optAsk) / 2
+spread    = optAsk - optBid
+spreadPct = mid > 0 ? spread / mid * 100 : na
+f_lossPer(stopPts) =>
+    math.min((optDelta * stopPts + spread) * 100, optAsk * 100)
+f_contracts(risk, lossPer) =>
+    want = lossPer > 0 ? math.floor(risk / lossPer + 1e-6) : 0
+    cap  = optAsk > 0 ? math.floor(account / (optAsk * 100)) : 0
+    math.min(want, cap)
+
+// ───────────────────────── Level Break ─────────────────────────
+// Yesterday's value area from yesterday's regular-session candles of this chart: every candle's volume is spread
+// evenly over its range in `rows` price rows, then the area grows from the busiest row until it holds 70%.
+f_valueArea(hs, ls, vs, rows) =>
+    float vah = na
+    float val = na
+    int n = array.size(hs)
+    if n > 0
+        float top = array.max(hs)
+        float bot = array.min(ls)
+        float step = (top - bot) / rows
+        if step > 0
+            bins = array.new<float>(rows, 0.0)
+            for i = 0 to n - 1
+                int a = math.max(0, math.min(rows - 1, int(math.floor((array.get(ls, i) - bot) / step))))
+                int z = math.max(a, math.min(rows - 1, int(math.floor((array.get(hs, i) - bot) / step))))
+                float share = nz(array.get(vs, i)) / (z - a + 1)
+                for k = a to z
+                    array.set(bins, k, array.get(bins, k) + share)
+            float total = array.sum(bins)
+            if total > 0
+                int p = array.indexof(bins, array.max(bins))
+                int lo = p
+                int hi = p
+                float acc = array.get(bins, p)
+                while acc < total * 0.7 and (lo > 0 or hi < rows - 1)
+                    float upV = hi < rows - 1 ? array.get(bins, hi + 1) : -1.0
+                    float dnV = lo > 0 ? array.get(bins, lo - 1) : -1.0
+                    if upV >= dnV
+                        hi += 1
+                        acc += upV
+                    else
+                        lo -= 1
+                        acc += dnV
+                vah := bot + (hi + 1) * step
+                val := bot + lo * step
+    [vah, val]
+
+var array<float> lbHs = array.new<float>()
+var array<float> lbLs = array.new<float>()
+var array<float> lbVs = array.new<float>()
+var float lbYc    = na          // the last regular-session close
+var float lbH3    = na
+var float lbL3    = na
+var float lbH4    = na
+var float lbL4    = na
+var float lbVahA  = na          // the automatic value area
+var float lbValA  = na
+var float lbPv    = 0.0         // session VWAP of the regular session only
+var float lbVv    = 0.0
+var int   lbCount = 0           // regular-session candles of today before this one
+var bool  lbCrossed = false     // the first break of the day has happened
+var int   lbDir   = 0           // its direction
+var int   lbSig   = 0           // 1 = calls signal, -1 = puts signal, 0 = none (waiting, or the break was not traded)
+var bool  lbTimeOk = false
+var bool  lbVaOk   = false
+var bool  lbCamOk  = false
+var bool  lbVwOk   = false
+var bool  lbSpyOk  = false
+var int   lbHm    = na          // when the break candle closed (minutes of the day, New York)
+var float lbEntry = na
+var float lbStop  = na
+
+lbAtr = ta.atr(14)
+[lbSpyC, lbSpyV] = request.security("AMEX:SPY", timeframe.period, [close, ta.vwap(hlc3)])
+hmOpen = hour(time, nyZone) * 60 + minute(time, nyZone)
+
+if session.isfirstbar_regular
+    if array.size(lbHs) > 0
+        float yH = array.max(lbHs)
+        float yL = array.min(lbLs)
+        float rg = yH - yL
+        lbH3 := lbYc + rg * 1.1 / 4
+        lbL3 := lbYc - rg * 1.1 / 4
+        lbH4 := lbYc + rg * 1.1 / 2
+        lbL4 := lbYc - rg * 1.1 / 2
+        [vahA, valA] = f_valueArea(lbHs, lbLs, lbVs, lbRows)
+        lbVahA := vahA
+        lbValA := valA
+    array.clear(lbHs)
+    array.clear(lbLs)
+    array.clear(lbVs)
+    lbPv := 0.0
+    lbVv := 0.0
+    lbCount := 0
+    lbCrossed := false
+    lbDir := 0
+    lbSig := 0
+    lbEntry := na
+    lbStop := na
+    lbHm := na
+
+lbVah = lbVahIn > 0 ? lbVahIn : lbVahA
+lbVal = lbValIn > 0 ? lbValIn : lbValA
+lbUp  = math.max(lbVah, lbH3)
+lbDn  = math.min(lbVal, lbL3)
+if regular
+    lbPv += hlc3 * volume
+    lbVv += volume
+lbVw = lbVv > 0 ? lbPv / lbVv : close
+lbSpySide = lbSpyC > lbSpyV ? 1 : lbSpyC < lbSpyV ? -1 : 0
+
+lbBreakUp = close > lbUp and close[1] <= lbUp and close > lbVw
+lbBreakDn = close < lbDn and close[1] >= lbDn and close < lbVw
+lbNew = false
+if regular and barstate.isconfirmed and lbCount >= 1 and not lbCrossed and not na(lbUp) and not na(lbDn) and (lbBreakUp or lbBreakDn)
+    lbCrossed := true
+    lbDir    := lbBreakUp ? 1 : -1
+    lbHm     := hmClose
+    lbTimeOk := hmOpen >= 580 and hmOpen <= 625
+    lbVaOk   := lbDir == 1 ? close > lbVah : close < lbVal
+    lbCamOk  := lbDir == 1 ? close > lbH3 : close < lbL3
+    lbVwOk   := true
+    lbSpyOk  := not lbSpyOn or lbSpySide == lbDir
+    if lbTimeOk and lbSpyOk and lbAtr > 0
+        float st = lbDir == 1 ? math.min(low, lbUp) - 0.25 * lbAtr : math.max(high, lbDn) + 0.25 * lbAtr
+        if lbDir * (close - st) < 0.5 * lbAtr
+            st := close - lbDir * 0.5 * lbAtr
+        lbSig   := lbDir
+        lbEntry := close
+        lbStop  := st
+        lbNew   := true
+if regular and barstate.isconfirmed
+    array.push(lbHs, high)
+    array.push(lbLs, low)
+    array.push(lbVs, volume)
+    lbYc := close
+    lbCount += 1
+lbRisk = math.abs(lbEntry - lbStop)
+lbT15  = lbEntry + lbSig * 1.5 * lbRisk
+lbT2   = lbEntry + lbSig * 2 * lbRisk
+
+plot(lbOn and lbLines and regular ? lbH3 : na,  "LB Camarilla H3",    color = color.new(#2BB673, 35), style = plot.style_linebr)
+plot(lbOn and lbLines and regular ? lbL3 : na,  "LB Camarilla L3",    color = color.new(#E5484D, 35), style = plot.style_linebr)
+plot(lbOn and lbLines and regular ? lbVah : na, "LB value area high", color = color.new(#A78BFA, 20), style = plot.style_linebr, linewidth = 2)
+plot(lbOn and lbLines and regular ? lbVal : na, "LB value area low",  color = color.new(#A78BFA, 20), style = plot.style_linebr, linewidth = 2)
+plot(lbOn and lbSig != 0 and regular ? lbStop : na, "LB stop", color = cBear, style = plot.style_linebr)
+plot(lbOn and lbSig != 0 and regular ? lbT2 : na,   "LB 2R",   color = cBull, style = plot.style_linebr)
+if lbOn and lbNew
+    label.new(bar_index, lbSig == 1 ? low : high, "LB " + (lbSig == 1 ? "CALLS" : "PUTS") + "\nstop " + f_px(lbStop) + " · 2R " + f_px(lbT2), style = lbSig == 1 ? label.style_label_up : label.style_label_down, yloc = lbSig == 1 ? yloc.belowbar : yloc.abovebar, color = lbSig == 1 ? cBull : cBear, textcolor = color.white, size = size.small)
+    string lbMsg = "LEVEL BREAK: BUY " + (lbSig == 1 ? "CALLS" : "PUTS") + " · " + syminfo.ticker + " · first close " + (lbSig == 1 ? "above " + f_px(lbUp) : "below " + f_px(lbDn))
+    lbMsg += "\nStock " + f_px(lbEntry) + " · stock stop " + f_px(lbStop) + " · 1.5R " + f_px(lbT15) + " · 2R " + f_px(lbT2)
+    lbMsg += "\nContract: " + (lbSig == 1 ? "call" : "put") + ", expiry " + str.tostring(minDte) + " to " + str.tostring(maxDte) + " days, delta near " + str.tostring(wantDelta)
+    lbMsg += "\nOne contract loses about $" + str.tostring(optDelta * lbRisk * 100, "#,##0") + " plus the spread at the stock's stop"
+    alert(lbMsg, alert.freq_once_per_bar_close)
+
+// ───────────────────────── Plots ─────────────────────────
+plot(showEma ? e1 : na, "EMA 9",   color = color.new(#38BDF8, 0))
+plot(showEma ? e2 : na, "EMA 20",  color = color.new(#A78BFA, 0))
+plot(showEma ? e3 : na, "EMA 50",  color = color.new(#F59E0B, 0))
+plot(showEma ? e4 : na, "EMA 200", color = color.new(#F472B6, 0), linewidth = 2)
+plot(showVwap ? vw : na, "VWAP", color = cTxt, linewidth = 2)
+
+gC = f_grade(1)
+gP = f_grade(-1)
+plotshape(showSig and sigCall and azizOk and gC != "C", "BUY CALLS", shape.triangleup,   location.belowbar, cBull, text = "CALL", textcolor = cBull, size = size.small)
+plotshape(showSig and sigCall and (not azizOk or gC == "C"), "Call signal, skip", shape.triangleup, location.belowbar, cGrey, text = "skip", textcolor = cGrey, size = size.small)
+plotshape(showSig and sigPut and azizOk and gP != "C", "BUY PUTS", shape.triangledown, location.abovebar, cBear, text = "PUT", textcolor = cBear, size = size.small)
+plotshape(showSig and sigPut and (not azizOk or gP == "C"), "Put signal, skip", shape.triangledown, location.abovebar, cGrey, text = "skip", textcolor = cGrey, size = size.small)
+
+// Create the alert with condition "GR Options" → "Any alert() function call": it then fires for Goldorack and for Level Break.
+if barstate.isconfirmed and newSig
+    sp = atr * atrMult
+    g  = f_grade(bias)
+    string msg = (bias == 1 ? "GOLDORACK: BUY CALLS" : "GOLDORACK: BUY PUTS") + " · " + syminfo.ticker + " · grade " + (azizOk ? g : "none (no Aziz tag)")
+    msg += "\nStock " + f_px(close) + " · stock stop " + f_px(close - bias * sp) + " · stock target 1.2R " + f_px(close + bias * 1.2 * sp)
+    msg += "\nContract: " + (bias == 1 ? "call" : "put") + ", expiry " + str.tostring(minDte) + " to " + str.tostring(maxDte) + " days, delta near " + str.tostring(wantDelta)
+    msg += "\nOne contract loses about $" + str.tostring(optDelta * sp * 100, "#,##0") + " plus the spread at the stock's stop"
+    alert(msg, alert.freq_once_per_bar_close)
+
+// ───────────────────────── Dashboard ─────────────────────────
+pos = switch posIn
+    "Bottom Center" => position.bottom_center
+    "Middle Left"   => position.middle_left
+    "Top Left"      => position.top_left
+    "Top Center"    => position.top_center
+    "Top Right"     => position.top_right
+    "Bottom Right"  => position.bottom_right
+    => position.bottom_left
+sz = switch sizeIn
+    "Tiny"   => size.tiny
+    "Normal" => size.normal
+    => size.small
+
+var table t = table.new(pos, 5, 32, bgcolor = cBg, border_color = color.new(#22304D, 0), border_width = 1)
+
+f_row(r, lab, val, col) =>
+    table.cell(t, 0, r, lab, text_color = cGrey, bgcolor = cBg2, text_size = sz, text_halign = text.align_left)
+    table.cell(t, 1, r, val, text_color = col, bgcolor = cBg, text_size = sz, text_halign = text.align_left)
+
+f_head(r, txt) =>
+    table.cell(t, 0, r, txt, text_color = cGold, bgcolor = cBg, text_size = sz, text_halign = text.align_left)
+
+if barstate.isfirst
+    for r = 0 to 31
+        if r == 0 or r == 10 or r == 17 or r == 20
+            table.merge_cells(t, 0, r, 4, r)
+        else if r != 4
+            table.merge_cells(t, 1, r, 4, r)
+
+off = barstate.isconfirmed ? 0 : 1
+
+if barstate.islast
+    tfOk = timeframe.period == "5"
+    table.cell(t, 0, 0, "GOLDORACK OPTIONS · " + syminfo.ticker + " · " + timeframe.period + (tfOk ? "m" : "  ⚠ use the 5-minute chart") + " · the STOCK's chart", text_color = tfOk ? cGold : cBear, bgcolor = cBg, text_size = sz)
+
+    eB = emaBull[off]
+    eS = emaBear[off]
+    f_row(1, "EMA 9/20/50/200", eB ? "UP  9 > 20 > 50 > 200" : eS ? "DOWN  9 < 20 < 50 < 200" : "mixed", eB ? cBull : eS ? cBear : cGrey)
+    f_row(2, "VWAP", (vwBull[off] ? "Close ABOVE" : "Close BELOW") + "  (" + f_px(vw[off]) + ")", vwBull[off] ? cBull : cBear)
+    rV = rsi[off]
+    zTxt = rV > rsiLongMax ? " · too high" : rV > rsiLongMin ? " · call zone" : rV >= rsiShortMax ? " · no-trade zone" : rV >= rsiShortMin ? " · put zone" : " · too low"
+    f_row(3, "RSI", str.tostring(rV, "#.0") + (rsi[off] > rsiMa[off] ? " · above" : " · below") + " its average" + zTxt, rsiBull[off] ? cBull : rsiBear[off] ? cBear : cGrey)
+    table.cell(t, 0, 4, "Genesis 4 dots", text_color = cGrey, bgcolor = cBg2, text_size = sz, text_halign = text.align_left)
+    table.cell(t, 1, 4, "●", text_color = g1[off] == 1 ? cBlue : cBear, bgcolor = cBg, text_size = sz, tooltip = "TVI")
+    table.cell(t, 2, 4, "●", text_color = g2[off] == 1 ? cBlue : cBear, bgcolor = cBg, text_size = sz, tooltip = "CCI")
+    table.cell(t, 3, 4, "●", text_color = g3[off] == 1 ? cBlue : cBear, bgcolor = cBg, text_size = sz, tooltip = "T3")
+    table.cell(t, 4, 4, "●", text_color = g4[off] == 1 ? cBlue : g4[off] == -1 ? cBear : cGrey, bgcolor = cBg, text_size = sz, tooltip = "GannHiLo")
+    f_row(5, "Window 09:30-11:00 NY", inWin[off] ? "IN WINDOW" : "Outside the window", inWin[off] ? cGold : cGrey)
+
+    b     = bias[off]
+    g     = b == 0 ? "" : f_grade(b)
+    canGo = b != 0 and inWin[off] and azizOk and g != "C"
+    sTxt  = b == 0 ? "WAIT  (up " + str.tostring(bullCnt[off]) + " of 4 · down " + str.tostring(bearCnt[off]) + " of 4)" : not inWin[off] ? "4 of 4, outside the window" : not canGo ? "4 of 4, but skip (see grade)" : b == 1 ? "BUY CALLS ▲" : "BUY PUTS ▼"
+    table.cell(t, 0, 6, "GOLDORACK", text_color = cTxt, bgcolor = cBg2, text_size = sz, text_halign = text.align_left)
+    table.cell(t, 1, 6, sTxt, text_color = color.white, bgcolor = canGo ? (b == 1 ? cBull : cBear) : cSlate, text_size = sz)
+
+    planRisk = not azizOk or g == "C" or g == "" ? 0.0 : g == "A" ? riskUsd2 : riskUsd
+    string gTxt = not azizOk ? "no Aziz ✓ tag → no trade" : b == 0 ? "no signal · a call would be " + gC + ", a put " + gP : g == "C" ? "C · " + (gapSide != b ? "against the gap" : "market against you") + " → no trade" : g + " · " + str.tostring(f_points(b)) + " of 4 yes → $" + str.tostring(planRisk, "#,##0")
+    gTxt += "  [gap " + (na(gapPct) ? "n/a" : str.tostring(gapPct, "+0.0;-0.0") + "%") + " · market " + (mktSide == 1 ? "up" : mktSide == -1 ? "down" : "mixed") + " · trends " + (tr1 == 1 and tr2 == 1 ? "up" : tr1 == -1 and tr2 == -1 ? "down" : "mixed") + "]"
+    table.cell(t, 0, 7, "GRADE", text_color = cTxt, bgcolor = cBg2, text_size = sz, text_halign = text.align_left)
+    table.cell(t, 1, 7, gTxt, text_color = color.white, bgcolor = not azizOk or g == "C" ? cBear : g == "A" ? cBull : g == "B" ? cAmber : cSlate, text_size = sz)
+
+    d     = b == -1 ? -1 : 1
+    entry = close[off]
+    sp    = atr[off] * atrMult
+    f_row(8, "Stock stop " + str.tostring(atrMult) + " x ATR", f_px(entry - d * sp) + "  (" + f_px(sp) + " away)" + (b == 0 ? "  · shown for a call" : ""), cBear)
+    f_row(9, "Stock target", "1.2R " + f_px(entry + d * 1.2 * sp) + "   (1R " + f_px(entry + d * sp) + " · 1.5R " + f_px(entry + d * 1.5 * sp) + ")", cBull)
+
+    f_head(10, "THE CONTRACT")
+    f_row(11, "Pick", (d == 1 ? "CALL" : "PUT") + " · expiry " + str.tostring(minDte) + " to " + str.tostring(maxDte) + " days away (the nearest) · delta near " + str.tostring(wantDelta) + " · strike near " + f_px(entry), cTxt)
+    if haveOpt
+        lossPer = f_lossPer(sp)
+        n1 = f_contracts(riskUsd, lossPer)
+        n2 = f_contracts(riskUsd2, lossPer)
+        f_row(12, "Spread", "$" + f_px(spread) + " = " + str.tostring(spreadPct, "#.0") + "% of the price" + (spreadPct <= maxSpread ? "  OK" : "  TOO WIDE: skip, or a limit order at the middle"), spreadPct <= maxSpread ? cBull : cBear)
+        f_row(13, "One contract", "costs $" + str.tostring(optAsk * 100, "#,##0") + " · loses about $" + str.tostring(lossPer, "#,##0") + " at the stock's stop", cTxt)
+        f_row(14, "Contracts", str.tostring(n1) + " at $" + str.tostring(riskUsd, "#,##0") + (planRisk == riskUsd ? " ◄" : "") + "  ·  " + str.tostring(n2) + " at $" + str.tostring(riskUsd2, "#,##0") + (planRisk == riskUsd2 ? " ◄" : "") + (n1 == 0 ? "  · one contract loses more than your risk: skip" : ""), n1 > 0 ? cGold : cBear)
+        f_row(15, "Premium to pay", "$" + str.tostring(n2 * optAsk * 100, "#,##0") + " for " + str.tostring(n2) + (n2 * optAsk * 100 > account * 0.5 ? "  ⚠ more than half the account" : ""), cTxt)
+        f_row(16, "Premium at the exits", "stop ≈ " + f_px(math.max(0.01, optBid - optDelta * sp)) + " · target 1.2R ≈ " + f_px(optBid + optDelta * 1.2 * sp) + "  (estimates: exit on the STOCK's price)", cTxt)
+    else
+        f_row(12, "Spread", "type the option's bid and ask into the settings", cGrey)
+        f_row(13, "One contract", "loses about $" + str.tostring(optDelta * sp * 100, "#,##0") + " plus the spread at the stock's stop (delta " + str.tostring(optDelta) + ")", cTxt)
+        f_row(14, "Contracts", "about " + str.tostring(math.floor(riskUsd / (optDelta * sp * 100 * 1.15) + 1e-6)) + " at $" + str.tostring(riskUsd, "#,##0") + " · " + str.tostring(math.floor(riskUsd2 / (optDelta * sp * 100 * 1.15) + 1e-6)) + " at $" + str.tostring(riskUsd2, "#,##0") + "  (rough: 15% added for the spread)", cGold)
+        f_row(15, "Premium to pay", "—", cGrey)
+        f_row(16, "Premium at the exits", "—", cGrey)
+
+    f_head(17, "PROP FIRM · checks")
+    f_row(18, "Loss limit", "$" + str.tostring(account * ddPct / 100, "#,##0") + " (" + str.tostring(ddPct) + "%), trailing your best equity · " + str.tostring(math.floor(account * ddPct / 100 / riskUsd2)) + " full losses end it · two losses in a day: stop", cTxt)
+    f_row(19, "Rules", "buy calls or puts only · no margin · no earnings today · flat by 15:59 New York", cTxt)
+
+    // ---- Level Break
+    if lbOn
+        f_head(20, "LEVEL BREAK · first close beyond yesterday's value area and H3 / L3")
+        bool lbHave = not na(lbUp) and not na(lbDn)
+        int  near   = lbCrossed ? lbDir : lbHave and lbUp - close <= close - lbDn ? 1 : -1
+        string lbTxt = not lbHave ? "no levels yet: the chart needs yesterday's regular session" : lbSig == 1 ? "CALLS ▲  signal at " + str.format("{0,number,00}:{1,number,00}", math.floor(lbHm / 60), lbHm % 60) : lbSig == -1 ? "PUTS ▼  signal at " + str.format("{0,number,00}:{1,number,00}", math.floor(lbHm / 60), lbHm % 60) : lbCrossed ? "over for today · the first break (" + (lbDir == 1 ? "up" : "down") + ") was not traded" : not regular ? "market closed · calls above " + f_px(lbUp) + " · puts below " + f_px(lbDn) : hmClose > 630 ? "over for today · no break by 10:30" : "waiting · calls above " + f_px(lbUp) + " · puts below " + f_px(lbDn)
+        table.cell(t, 0, 21, "LEVEL BREAK", text_color = cTxt, bgcolor = cBg2, text_size = sz, text_halign = text.align_left)
+        table.cell(t, 1, 21, lbTxt, text_color = color.white, bgcolor = lbSig == 1 ? cBull : lbSig == -1 ? cBear : cSlate, text_size = sz)
+        // the five checks: of the break candle once there is one, of the price now (the nearer side) before
+        bool c1 = lbCrossed ? lbTimeOk : regular and hmClose >= 585 and hmClose <= 630
+        bool c2 = lbCrossed ? lbVaOk  : lbHave and (near == 1 ? close > lbVah : close < lbVal)
+        bool c3 = lbCrossed ? lbCamOk : lbHave and (near == 1 ? close > lbH3 : close < lbL3)
+        bool c4 = lbCrossed ? lbVwOk  : near == 1 ? close > lbVw : close < lbVw
+        bool c5 = lbCrossed ? lbSpyOk : not lbSpyOn or lbSpySide == near
+        string side = near == 1 ? "calls" : "puts"
+        f_row(22, "1 Time 09:45-10:30", (c1 ? "✓ " : "✗ ") + (lbCrossed ? "the break candle closed at " + str.format("{0,number,00}:{1,number,00}", math.floor(lbHm / 60), lbHm % 60) : c1 ? "inside the window" : "outside the window"), c1 ? cBull : cBear)
+        f_row(23, "2 Beyond the value area", (c2 ? "✓ " : "✗ ") + side + ": " + (near == 1 ? "above the high " + f_px(lbVah) : "below the low " + f_px(lbVal)) + (lbVahIn > 0 or lbValIn > 0 ? "  (typed in)" : "  (estimate)"), c2 ? cBull : cBear)
+        f_row(24, "3 Beyond Camarilla", (c3 ? "✓ " : "✗ ") + (near == 1 ? "above H3 " + f_px(lbH3) + "   (H4 " + f_px(lbH4) + ")" : "below L3 " + f_px(lbL3) + "   (L4 " + f_px(lbL4) + ")"), c3 ? cBull : cBear)
+        f_row(25, "4 Right side of VWAP", (c4 ? "✓ " : "✗ ") + (near == 1 ? "above" : "below") + " the session VWAP " + f_px(lbVw), c4 ? cBull : cBear)
+        f_row(26, "5 SPY same side", not lbSpyOn ? "switched off" : (c5 ? "✓ " : "✗ ") + "SPY is " + (lbSpySide == 1 ? "above" : lbSpySide == -1 ? "below" : "at") + " its VWAP" + (lbCrossed ? "  (now; checked on the break candle)" : ""), not lbSpyOn ? cGrey : c5 ? cBull : cBear)
+        if lbSig != 0
+            f_row(27, "Stock entry", f_px(lbEntry) + "  (the close of the break candle)", cTxt)
+            f_row(28, "Stock stop", f_px(lbStop) + "  (" + f_px(lbRisk) + " away = 1R)", cBear)
+            f_row(29, "Target 1.5R", f_px(lbT15), cBull)
+            f_row(30, "Target 2R", f_px(lbT2) + "   · out by 15:45 New York", cBull)
+            if haveOpt
+                lbLoss = f_lossPer(lbRisk)
+                k1 = f_contracts(riskUsd, lbLoss)
+                k2 = f_contracts(riskUsd2, lbLoss)
+                f_row(31, "Contracts", str.tostring(k1) + " at $" + str.tostring(riskUsd, "#,##0") + "  ·  " + str.tostring(k2) + " at $" + str.tostring(riskUsd2, "#,##0") + "  · one loses about $" + str.tostring(lbLoss, "#,##0") + (k1 == 0 ? "  · more than your risk: skip" : ""), k1 > 0 ? cGold : cBear)
+            else
+                f_row(31, "Contracts", "about " + str.tostring(math.floor(riskUsd / (optDelta * lbRisk * 100 * 1.15) + 1e-6)) + " at $" + str.tostring(riskUsd, "#,##0") + " · " + str.tostring(math.floor(riskUsd2 / (optDelta * lbRisk * 100 * 1.15) + 1e-6)) + " at $" + str.tostring(riskUsd2, "#,##0") + "  (rough: type the bid and ask in)", cGold)
+        else
+            f_row(27, "Stock entry", "—", cGrey)
+            f_row(28, "Stock stop", "—", cGrey)
+            f_row(29, "Target 1.5R", "—", cGrey)
+            f_row(30, "Target 2R", "—", cGrey)
+            f_row(31, "Contracts", "with the signal", cGrey)

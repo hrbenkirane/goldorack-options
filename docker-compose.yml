@@ -1,0 +1,49 @@
+# GoldorackOptions in Docker.
+#   docker compose up -d --build     build the image and start the app
+#   docker compose logs -f           watch what it does
+#   docker compose down              stop and remove the container (the data stays in ./data)
+# "restart: always" starts the container again after a crash and whenever Docker itself starts
+# (goldMacro's autostart already starts Docker Desktop at sign-in, so this app comes up with it).
+services:
+  goldorackoptions:
+    build: .
+    image: goldorackoptions:latest
+    container_name: goldorackoptions
+    restart: always
+    init: true
+    ports:
+      - "127.0.0.1:8791:8791"   # reachable from this computer only: http://localhost:8791
+    environment:
+      TZ: Europe/Zurich
+      # the certificate of an antivirus that scans HTTPS (Norton on this PC), the same file goldMacro uses
+      NODE_EXTRA_CA_CERTS: /app/certs/extra-ca.pem
+      # the database: signals, scanner snapshots, days and your trade journal (its own database, apart from GoldorackStocks)
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: goldorackoptions
+    depends_on:
+      mongo:
+        condition: service_healthy
+    volumes:
+      - ./data:/app/data        # settings.json and the daily text copies of the database (data/db/backups)
+      - ./certs:/app/certs:ro
+
+  # MongoDB: the NoSQL database. Its files are in the Docker volume goldorackoptions-mongo and survive rebuilds.
+  # Look inside:  docker exec -it goldorackoptions-mongo mongosh goldorackoptions
+  # From MongoDB Compass on this computer:  mongodb://localhost:27021
+  mongo:
+    image: mongo:7
+    container_name: goldorackoptions-mongo
+    restart: always
+    ports:
+      - "127.0.0.1:27021:27017"
+    volumes:
+      - goldorackoptions-mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  goldorackoptions-mongo:

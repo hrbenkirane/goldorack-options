@@ -1,0 +1,10 @@
+{
+  "name": "goldorackoptions",
+  "version": "1.0.0",
+  "description": "GoldorackOptions: big liquid stocks in play with the Goldorack setup, traded with bought calls and puts for an options prop firm",
+  "type": "module",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "mongodb": "^6.10.0" },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}

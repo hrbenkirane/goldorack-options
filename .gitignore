@@ -1,0 +1,8 @@
+node_modules/
+data/
+.claude/
+*.log
+.env
+certs/
+video/.build/
+research/cache/
