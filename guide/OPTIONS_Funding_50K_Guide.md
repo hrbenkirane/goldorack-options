@@ -1,6 +1,6 @@
 # OPTIONS FOR A FUTURES AND FOREX TRADER
 
-**How to day trade calls and puts on an Options Funding $50,000 account, with Goldorack, the Level Break and the Camarilla and volume profile levels.** · v1.0 · December 2026
+**How to day trade calls and puts on an Options Funding $50,000 account, with Goldorack, the Level Break and the Camarilla and volume profile levels.** · v1.1 · December 2026
 Risk $400 a trade in the evaluation · $200 a trade when funded · buy calls and puts only
 
 > You already know how to read a chart, place a stop and size a trade. An option adds three things:
@@ -65,9 +65,12 @@ As published on optionsfunding.co/rules and the home page, read 20 December 2026
 - **What you can trade:** options on a whitelist of 288 symbols, including SPY, QQQ, IWM and SPX.
 - **Expiry day:** positions that expire today are closed for you at 15:55 New York (16:10 for SPY, QQQ, IWM, DIA).
 - **Overnight:** allowed. This guide does not use it.
-- **Platform:** RixTrade.
+- **Platform:** RixTrade, in the browser (also on a phone browser). No desktop program.
+- **Fills:** at the live quote. You buy at the ask and sell at the bid. Orders are placed by hand; there is no automation.
+- **Same-day expiries (0DTE):** allowed on supported contracts, as buys.
+- **News and earnings:** trading them is allowed.
 
-**Not found on the pages I read:** whether same-day expiries (0DTE) are allowed in the evaluation, limits on contracts per trade, weekend and earnings rules, trading hours. Their FAQ has pages for these; read them before your first trade.
+**Not published on the pages I read (rules and FAQ):** a limit on contracts or premium per trade, stop-loss or take-profit orders on the platform, commissions per contract, weekend holding, and a step-by-step order guide. Their FAQ says a price chart inside the platform is still to come, while the home page shows one. Plan to do your analysis in TradingView and to close positions by hand.
 
 **Express or Growth?** A comparison of the published rules, not a recommendation:
 
@@ -215,10 +218,10 @@ Skip the first 15 minutes: breaks in the first three candles lost in the count.
 2. **Levels tab:** for your pick, read where the price is against VWAP, H3/L3 and yesterday's value area.
 3. **Goldorack tab** and **Level Break tab:** each card lists its checks with a tick or a cross. When all are ticked it says **CALLS** or **PUTS**, with the stock's entry, stop and targets.
 4. The card proposes a **contract** (expiry, strike, delta, bid and ask, spread) and the **number of contracts** for $400 and for $200, and marks the one for your phase.
-5. **Check on your platform** that the quote is live: the app's option prices are about 15 minutes late.
-6. **Buy** with a limit order at the ask or between bid and ask. Do not use a market order.
+5. **Check on the platform** that the quote is live: the app's option prices are about 15 minutes late.
+6. **Buy to open** in the platform's option chain: expiry, strike, call or put, number of contracts. The firm fills at the ask, so the spread you see is your cost.
 7. **Set alerts on the stock** at the stop price and the target price.
-8. **Exit:** when the stock reaches the stop or the target, close the option with a limit order at the bid. Out by 15:45 New York in any case.
+8. **Exit:** when the stock reaches the stop or the target, close the option at once, by hand. Out by 15:45 New York in any case.
 9. **Log the trade** in My trades.
 
 ### Without the app
@@ -244,7 +247,7 @@ The dashboard on your options layout shows the Goldorack conditions, the grade, 
 - **The time window and the SPY check were chosen on the same data.** They are plain, common-sense filters, and both halves stayed positive, but the next 60 days are the real test.
 - **Many signals at once.** On a trend day ten of the 30 names break together. You take one. Your results will swing more than the table.
 - **5-minute candles, entry at the close**, no slippage.
-- **Not checked:** the firm's FAQ pages on 0DTE, size limits and hours.
+- **The platform itself is not seen.** I have no account there; the order steps are in general words.
 
 **Before paying for an account:** paper trade 20 Level Break trades and 20 Goldorack trades, write down the option's real fill prices, and compare your result in dollars with the R on the stock. That tells you what the options really cost you.
 
@@ -264,7 +267,7 @@ STOP           on the STOCK: under the level (Level Break) or 2 x ATR (Goldorack
 TARGET         1.5R or 2R on the stock. A level in the way is the target.
 CONTRACT       expiry 5-14 days · delta 0.50-0.65 · spread under 10% · busy
 CONTRACTS      risk ÷ (stop distance x delta x 100 + spread x 100), round down
-ORDERS         limit in, limit out. Alerts on the stock at stop and target.
+ORDERS         filled at the ask, sold at the bid. Alerts on the stock at stop and target.
 OUT            by 15:45 New York. Never hold a contract into its expiry close.
 60-DAY COUNT   Level Break: 55% reach 1R · 45% 1.5R · 34% 2R  (on the stock)
 ```

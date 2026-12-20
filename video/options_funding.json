@@ -1,0 +1,386 @@
+[
+ {
+  "kind": "title",
+  "title": "OPTIONS on a funded account",
+  "sub": "Calls and puts with Goldorack and the Level Break. With the app, or with TradingView only. Executed on Options Funding.",
+  "foot": "Education, not financial advice. Practice on paper first.",
+  "say": "This video shows how to day trade options on an Options Funding fifty thousand dollar account. First with the Goldorack Options app. Then without the app, with Trading View only. And finally how the order goes into the firm's platform. One sentence holds everything. You read the stock. You buy the option. You exit on the stock. This is education, not financial advice. Practice on paper first."
+ },
+ {
+  "kind": "two",
+  "tag": "From futures and forex",
+  "title": "What is different",
+  "left": {
+   "head": "What you know",
+   "lines": [
+    "Chart, stop, target",
+    "Risk in dollars per trade",
+    "Long and short"
+   ]
+  },
+  "right": {
+   "head": "What is new",
+   "lines": [
+    "Short = buy a PUT",
+    "The option moves only a part: delta",
+    "Time and the spread cost money"
+   ]
+  },
+  "foot": "One contract = 100 shares. A premium of $2.50 costs $250.",
+  "say": "You come from futures and forex. So you already know the chart, the stop, the target, and risk in dollars. Three things are new. One. To go short, you do not sell. You buy a put. Two. The option moves only a part of the stock's move. That part is called delta. With a delta of one half, the stock moves one dollar, and the option moves about fifty cents. Three. Time and the spread cost money. So a day trade should work within an hour or two. One contract stands for one hundred shares. A premium of two dollars fifty costs two hundred and fifty dollars."
+ },
+ {
+  "kind": "bullets",
+  "tag": "The account",
+  "title": "Options Funding $50,000, Express",
+  "bullets": [
+   {
+    "text": "Buy calls and puts only, one leg"
+   },
+   {
+    "text": "Target: $5,000"
+   },
+   {
+    "text": "Trailing drawdown: $2,500, followed in real time",
+    "big": true
+   },
+   {
+    "text": "Touch the floor: the account is closed"
+   },
+   {
+    "text": "Funded: 8 winning days of $150 for a payout",
+    "sub": "80% of the profit is yours"
+   }
+  ],
+  "say": "The account. These are the rules the firm published in December twenty twenty six. Read their page before you pay, because firms change rules. On the Express plan you may only buy calls and puts. The target is five thousand dollars. The trailing drawdown is two thousand five hundred dollars, and it follows your equity in real time. If you touch that floor, the account is closed. When you are funded, a payout needs eight winning days of at least one hundred and fifty dollars each. Eighty percent of the profit is yours."
+ },
+ {
+  "kind": "two",
+  "tag": "Your risk",
+  "title": "$400, then $200",
+  "left": {
+   "head": "Evaluation",
+   "lines": [
+    "$400 a trade",
+    "16% of the drawdown",
+    "6 full losses end it"
+   ]
+  },
+  "right": {
+   "head": "Funded",
+   "lines": [
+    "$200 a trade",
+    "A 1R win = a winning day",
+    "12 full losses end it"
+   ]
+  },
+  "foot": "One trade at a time. Two losses and the day is over.",
+  "say": "Your risk. In the evaluation you risk four hundred dollars a trade. That is sixteen percent of the drawdown, so six full losses end the account. When you are funded you risk two hundred dollars. A win of one R is then two hundred dollars, which counts as a winning day. Two house rules. One trade at a time. And after two losses, the day is over."
+ },
+ {
+  "kind": "bullets",
+  "tag": "The levels",
+  "title": "Mark these before the open",
+  "bullets": [
+   {
+    "text": "VWAP",
+    "sub": "calls only above it, puts only below it"
+   },
+   {
+    "text": "Camarilla H3 and L3",
+    "sub": "yesterday's close ± range × 1.1 ÷ 4"
+   },
+   {
+    "text": "Yesterday's value area",
+    "sub": "where 70% of the volume traded"
+   },
+   {
+    "text": "Inside the value area: no trade",
+    "big": true
+   },
+   {
+    "text": "A level in front of you is a target, not an entry"
+   }
+  ],
+  "say": "The levels. Mark them before the open, on the five minute chart of the stock. V wap. Calls only above it. Puts only below it. Camarilla H three and L three. That is yesterday's close, plus or minus yesterday's range, times one point one, divided by four. And yesterday's value area, the band where seventy percent of the volume traded. Inside the value area the market is in balance, so there is no trade. Outside it, a trend can start. And a level in front of you is a target, not an entry."
+ },
+ {
+  "kind": "image",
+  "tag": "With the app",
+  "title": "The Levels tab",
+  "img": "/shots/opt_levels.png",
+  "crop": [
+   0,
+   170,
+   1280,
+   690
+  ],
+  "say": "With the app. Open Goldorack Options and choose the Levels tab. Pick your stock at the top. The chart shows today's candles with V wap, the Camarilla levels, and yesterday's value area. The table under it tells you where the price stands against each level, and which side is open. Calls, puts, or no side."
+ },
+ {
+  "kind": "bullets",
+  "tag": "Setup one",
+  "title": "The Level Break",
+  "bullets": [
+   {
+    "text": "Wait 15 minutes after the open"
+   },
+   {
+    "text": "A 5-minute candle closes between 09:45 and 10:30 New York"
+   },
+   {
+    "text": "Beyond the value area AND beyond H3 (calls) or L3 (puts)",
+    "big": true
+   },
+   {
+    "text": "On the right side of VWAP"
+   },
+   {
+    "text": "SPY on the same side of its own VWAP"
+   },
+   {
+    "text": "Stop: just behind the level. Target: 1.5R or 2R"
+   }
+  ],
+  "say": "Setup one. The Level Break. Wait fifteen minutes after the open. Then, between nine forty five and ten thirty New York time, a five minute candle must close beyond yesterday's value area, and beyond H three for calls, or L three for puts. The close must be on the right side of V wap. And S P Y must be on the same side of its own V wap. The stop goes just behind the level, a quarter of the five minute A T R. The target is one and a half R, or two R, measured on the stock."
+ },
+ {
+  "kind": "image",
+  "tag": "With the app",
+  "title": "The Level Break tab",
+  "img": "/shots/opt_levelbreak.png",
+  "crop": [
+   0,
+   170,
+   1280,
+   690
+  ],
+  "say": "In the app, this is the Level Break tab. The card shows the two trigger prices. Calls above, puts below. Under them are the five checks, each with a tick or a cross. When all five are ticked, the card says calls signal, or puts signal. Then it proposes the contract, and the number of contracts for four hundred and for two hundred dollars. In this picture the stock opened above the trigger, so nothing crossed it, and the card says over for today. That is a normal day. No signal, no trade."
+ },
+ {
+  "kind": "chart",
+  "tag": "Setup two",
+  "title": "Goldorack, on the STOCK's chart",
+  "checks": [
+   {
+    "at": 0.27,
+    "text": "EMA 9 > 20 > 50 > 200"
+   },
+   {
+    "at": 0.45,
+    "text": "Close above VWAP"
+   },
+   {
+    "at": 0.57,
+    "text": "RSI above its average, 57 to 86"
+   },
+   {
+    "at": 0.72,
+    "text": "4 Genesis dots blue"
+   }
+  ],
+  "signalAt": 0.8,
+  "foot": "For a PUT: everything reversed, RSI between 34 and 43, dots red.",
+  "say": "Setup two. Goldorack. You know it from futures. On the five minute chart of the stock, between nine thirty and eleven, a candle must close with four things true. For calls, the moving averages are in order. Nine above twenty, above fifty, above two hundred. The close is above V wap. R S I is above its average, between fifty seven and eighty six. And the four Genesis dots are blue. For puts, everything is reversed. The stop is two times the five minute A T R."
+ },
+ {
+  "kind": "image",
+  "tag": "With the app",
+  "title": "The Goldorack tab",
+  "img": "/shots/opt_goldorack.png",
+  "crop": [
+   0,
+   170,
+   1280,
+   690
+  ],
+  "say": "In the app, the Goldorack tab shows the same four conditions for the option pick of the day, with the stop and the targets on the stock. When the signal comes, the card names the contract and the number of contracts, and it runs the Options Funding checks. For example, that a full loss is a small part of the drawdown, and that the contract does not expire today."
+ },
+ {
+  "kind": "bullets",
+  "tag": "The contract",
+  "title": "Which option to buy",
+  "bullets": [
+   {
+    "text": "SPY, QQQ, IWM or a very busy large stock",
+    "sub": "it must be on the firm's whitelist"
+   },
+   {
+    "text": "Expiry 5 to 14 days away"
+   },
+   {
+    "text": "Delta 0.50 to 0.65",
+    "big": true,
+    "sub": "at the money, or one strike in the money"
+   },
+   {
+    "text": "Spread 10% of the premium or less"
+   },
+   {
+    "text": "No cheap far-away strikes"
+   }
+  ],
+  "say": "Which option to buy. Trade S P Y, the Q Q Q, I W M, or a very busy large stock. It must be on the firm's whitelist. Choose an expiry five to fourteen days away, so that time decay is small during one day. Choose a delta between zero point five and zero point six five. That is at the money, or one strike in the money. The spread should be ten percent of the premium or less. And do not buy cheap, far away strikes. They need a big, fast move to pay."
+ },
+ {
+  "kind": "bullets",
+  "tag": "The size",
+  "title": "How many contracts",
+  "bullets": [
+   {
+    "text": "One contract loses: stop distance × delta × 100 + spread × 100"
+   },
+   {
+    "text": "QQQ: stop $1.50 away, delta 0.55, spread 4 cents"
+   },
+   {
+    "text": "1.50 × 0.55 × 100 + 4 = $87"
+   },
+   {
+    "text": "$400 ÷ 87 = 4 contracts · $200 ÷ 87 = 2",
+    "big": true
+   },
+   {
+    "text": "Always round down",
+    "sub": "and keep the premium under half your drawdown room"
+   }
+  ],
+  "say": "How many contracts. One contract loses the stop distance, times the delta, times one hundred, plus the spread times one hundred. An example on the Q Q Q. The stop is one dollar fifty away. The delta is zero point five five. The spread is four cents. So one contract loses about eighty seven dollars. Four hundred dollars divided by eighty seven is four contracts. In the funded account, two hundred dollars gives two contracts. Always round down. And keep the premium you pay under half of your drawdown room."
+ },
+ {
+  "kind": "bullets",
+  "tag": "Without the app",
+  "title": "TradingView only",
+  "bullets": [
+   {
+    "text": "Evening: note yesterday's high, low, close. Work out H3 and L3"
+   },
+   {
+    "text": "Draw the value area",
+    "sub": "Fixed Range Volume Profile over yesterday"
+   },
+   {
+    "text": "Add VWAP, and SPY in a second chart"
+   },
+   {
+    "text": "Alerts at the two trigger prices"
+   },
+   {
+    "text": "09:45 to 10:30: wait for the 5-minute CLOSE beyond the level",
+    "big": true
+   }
+  ],
+  "say": "Without the app, with Trading View only. In the evening, note yesterday's high, low and close, and work out H three and L three. Draw the value area with the Fixed Range Volume Profile over yesterday's session. Add the V wap indicator. Put S P Y in a second chart. Set two alerts, one at the calls trigger, and one at the puts trigger. Then, between nine forty five and ten thirty, wait for a five minute candle to close beyond the level. A wick is not enough. It must close there."
+ },
+ {
+  "kind": "image",
+  "tag": "Without the app",
+  "title": "The options dashboard in TradingView",
+  "img": "/shots/options_dashboard.png",
+  "say": "The options dashboard for Trading View does the checking for you. It shows the Goldorack conditions and the grade. The new version also has the Level Break, with its checks, the entry, the stop and the targets. You type the option's bid, ask and delta into the settings, and it gives you the number of contracts. To get the new version, paste the dashboard file into the Pine Editor and add it to the chart. This picture shows the earlier version."
+ },
+ {
+  "kind": "bullets",
+  "tag": "The platform",
+  "title": "Placing the order at Options Funding",
+  "bullets": [
+   {
+    "text": "Log in on the firm's site. The platform runs in the browser"
+   },
+   {
+    "text": "Open the option chain of your stock. Pick the expiry and the strike"
+   },
+   {
+    "text": "BUY to open: a call or a put, your number of contracts"
+   },
+   {
+    "text": "You are filled at the ask, and you sell at the bid",
+    "big": true
+   },
+   {
+    "text": "Check the position and your drawdown floor right after"
+   }
+  ],
+  "say": "The platform. Options Funding runs on a web platform. You log in on the firm's site, and it opens in the browser. I have no account there, so I describe the steps in general words, from what the firm publishes. Check the exact buttons in your own account. Open the option chain of your stock. Pick the expiry, then the strike. Buy to open a call or a put, with your number of contracts. The firm says orders are filled at the live quote. You buy at the ask, and you sell at the bid. So the spread is your cost. Right after the fill, check the position and your drawdown floor."
+ },
+ {
+  "kind": "bullets",
+  "tag": "The exit",
+  "title": "You exit on the stock",
+  "bullets": [
+   {
+    "text": "Set TradingView alerts on the STOCK: stop price and target price"
+   },
+   {
+    "text": "Alert rings: close the option at once",
+    "big": true
+   },
+   {
+    "text": "Do not wait for the option to \"come back\""
+   },
+   {
+    "text": "On Express, take the profit at the target",
+    "sub": "open profit you give back still lifts your floor"
+   },
+   {
+    "text": "Out by 15:45 New York. Never hold a contract into its expiry close"
+   }
+  ],
+  "say": "The exit. You exit on the stock, not on the option's price. I found no stop orders described on the firm's pages, so plan to close by hand. Set two alerts in Trading View on the stock. One at the stop price, one at the target price. When an alert rings, close the option at once. Do not wait for the option to come back. On the Express plan, take the profit at the target. Open profit that you give back still lifts your floor. Be out by a quarter to four New York time. And never hold a contract into the close of its expiry day."
+ },
+ {
+  "kind": "bullets",
+  "tag": "Be honest",
+  "title": "What the count says",
+  "bullets": [
+   {
+    "text": "60 days, 30 liquid names, counted on the STOCK"
+   },
+   {
+    "text": "Level Break: 55% reach 1R · 45% reach 1.5R · 34% reach 2R"
+   },
+   {
+    "text": "Goldorack: 28% reach 2R"
+   },
+   {
+    "text": "Break-even at 2R is 34%. A small edge, not a high win rate",
+    "big": true
+   },
+   {
+    "text": "Puts did most of the work: the market fell"
+   },
+   {
+    "text": "Spread and time decay are not in these numbers"
+   }
+  ],
+  "say": "Be honest about the numbers. I counted both setups on sixty days of thirty liquid stocks and index funds. The count is on the stock's price, not on option prices. The Level Break reached one R in fifty five percent of trades. One and a half R in forty five percent. And two R in thirty four percent. Goldorack reached two R in twenty eight percent. With a two R target you break even at thirty four percent. So this is a small edge, not a high win rate. Puts did most of the work, because the market fell in that period. And the spread and time decay are not in these numbers."
+ },
+ {
+  "kind": "bullets",
+  "tag": "Your day",
+  "title": "The routine",
+  "bullets": [
+   {
+    "text": "Evening: levels and alerts on two or three names"
+   },
+   {
+    "text": "15:30 Bern: the open. Watch for 15 minutes"
+   },
+   {
+    "text": "15:45 to 16:30 Bern: Level Break window",
+    "sub": "Goldorack until 17:00"
+   },
+   {
+    "text": "One trade. Two losses: stop"
+   },
+   {
+    "text": "Log every trade in My trades"
+   },
+   {
+    "text": "First: 20 trades on paper, with real option prices",
+    "big": true
+   }
+  ],
+  "say": "Your day. In the evening, mark the levels and set the alerts on two or three names. The market opens at half past three, Bern time. Watch for fifteen minutes. From a quarter to four until half past four is the Level Break window. Goldorack runs until five. Take one trade at a time. After two losses, stop. Log every trade in the My trades tab. And before you pay for an account, take twenty trades on paper, and write down the real option prices. That shows you what the options really cost. The guide, Options for a futures and forex trader, has every step in writing."
+ }
+]
