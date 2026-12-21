@@ -1,0 +1,289 @@
+[
+ {
+  "kind": "title",
+  "title": "Options Funding, step by step",
+  "sub": "From the CALLS or PUTS card in the GoldorackOptions app to the order in RixTrade, and back to your journal.",
+  "foot": "Education, not financial advice. Platform pictures are sketches.",
+  "big": "RIXTRADE",
+  "under": "One order with stop and target, from the app's card",
+  "say": "This video shows you how to trade options on the Options Funding platform with the Goldorack Options app. The platform is called Rix Trade. Step by step: from the calls or puts card in the app, to the order in Rix Trade with a stop and a target attached, and back to your journal. I have no account at the firm, so I have not used the platform. The steps come from Rix Trade's own lesson pages, and the platform pictures are sketches. This is education, not financial advice."
+ },
+ {
+  "kind": "two",
+  "tag": "Three tools",
+  "title": "The app decides, RixTrade executes",
+  "left": {
+   "head": "GoldorackOptions app",
+   "lines": [
+    "Finds the names",
+    "Checks the setup",
+    "Proposes contract and size",
+    "Stop and target on the stock"
+   ]
+  },
+  "right": {
+   "head": "RixTrade + TradingView",
+   "lines": [
+    "RixTrade: chain, ticket, positions",
+    "Every order by hand",
+    "Buys fill at the ask",
+    "Charts: TradingView"
+   ]
+  },
+  "foot": "RixTrade is a simulated platform. The firm allows no automation.",
+  "say": "You work with three tools. The app decides. It finds the names, checks the setup, proposes the contract and the number of contracts, and gives you the stop and the target on the stock. Rix Trade executes. It has the option chain, the order ticket, your positions and the firm's rule meters. It is a simulated platform, and a buy fills at the ask, so the spread is your cost. The firm says Rix Trade has no price chart yet, so your charts stay in TradingView. And every order is placed by hand. The firm allows no automation."
+ },
+ {
+  "kind": "image",
+  "tag": "Step 1 · get in",
+  "title": "Accounts: set it active, read the meters",
+  "img": "/shots/r_accounts.png",
+  "crop": [
+   0,
+   0,
+   1280,
+   720
+  ],
+  "say": "Step one. Sign in to Rix Trade with your email, and type the password yourself. Choose accounts in the sidebar. Each card shows its phase, evaluation or funded. Press set active on the account you trade. Then read the firm's meters on the card. Target progress shows how far you are toward the profit target. Buffer to D D floor shows how much you can still lose before the account is closed. Read that number before every session. A closing only pill means the account can only close positions."
+ },
+ {
+  "kind": "bullets",
+  "tag": "Your day",
+  "title": "Bern time",
+  "bullets": [
+   {
+    "text": "15:00 · app, RixTrade and TradingView open"
+   },
+   {
+    "text": "15:30 to 15:45 · the open: do nothing"
+   },
+   {
+    "text": "15:45 to 16:30 · the Level Break window"
+   },
+   {
+    "text": "until 17:00 · Goldorack, if there was no Level Break"
+   },
+   {
+    "text": "21:45 · out of everything",
+    "big": true
+   }
+  ],
+  "say": "Your day in Bern time. At three, open the app, Rix Trade and TradingView. From half past three to a quarter to four, the market opens, and you do nothing. From a quarter to four to half past four is the level break window. Until five you may take a Goldorack signal, if there was no level break. And at a quarter to ten in the evening you are out of everything. One trade at a time. Two losses, and the day is over."
+ },
+ {
+  "kind": "image",
+  "tag": "Step 2 · the app",
+  "title": "Today: the picks and the two setups",
+  "img": "/shots/of_today.png",
+  "crop": [
+   0,
+   0,
+   1280,
+   760
+  ],
+  "say": "Step two, the app. This is the Today board. Each row is an option pick: a big, busy name that moves today. The columns are the two setups, Goldorack and the level break. Switch the alerts on. The level break has its own tone. Before a break, each card shows two trigger prices: calls above, puts below. You do nothing until a five minute candle has closed and the card says calls, or puts."
+ },
+ {
+  "kind": "image",
+  "tag": "Step 2 · the app",
+  "title": "The card: four things to carry over",
+  "img": "/shots/r_card.png",
+  "crop": [
+   0,
+   0,
+   1280,
+   720
+  ],
+  "say": "This is an example card with round numbers. Carry four things over. One, the stop on the stock, five twenty one fifteen. Two, the target on the stock, five twenty four. Three, the contract: the thirtieth of December, five twenty two call, delta zero point five five. Four, the number of contracts. The card says seven for four hundred dollars of risk. But seven contracts cost more than four thousand dollars of premium, and the house rule is never more than half your drawdown room in premium. So here you buy two. And remember: the app's option prices are about fifteen minutes late. The live price is the one in Rix Trade."
+ },
+ {
+  "kind": "image",
+  "tag": "Step 3 · the chain",
+  "title": "Options Chain: find the contract",
+  "img": "/shots/r_chain.png",
+  "crop": [
+   0,
+   0,
+   1280,
+   720
+  ],
+  "say": "Step three, the chain. Choose options chain in the sidebar. Search the ticker. Open the expiration menu and choose a date five to fourteen days away. Calls are on the left, puts on the right, the strike in the middle. Find the strike the app proposed, and check it with the live numbers. Delta between zero point five and zero point six five. A spread of ten percent of the premium or less. Then click the ask of that contract. The ticket opens with it as a buy leg, quantity one."
+ },
+ {
+  "kind": "image",
+  "tag": "Step 4 · the ticket",
+  "title": "The ticket: nine lines, one order",
+  "img": "/shots/r_ticket.png",
+  "crop": [
+   0,
+   0,
+   1280,
+   720
+  ],
+  "say": "Step four, the ticket. Nine lines. One, read the contract: symbol, date, strike, call or put, buy. Two, type the quantity. Do not press the quick size buttons. They start at five contracts. Three, entry: limit. Four, the limit price: the ask. The line under it must read, fills at this quote. If it reads, will wait, your price is under the ask and the order rests. Five, switch risk on. That is the bracket. Six, the stop loss, as a price of the stock. Seven, the take profit, as a price of the stock. Eight, read the total cost. Nine, the button names the trade: buy long call, bracket. Read it once more, and press."
+ },
+ {
+  "kind": "bullets",
+  "tag": "Step 4 · the ticket",
+  "title": "Why the stop sits on the stock",
+  "bullets": [
+   {
+    "text": "Your setup's stop and target are stock prices"
+   },
+   {
+    "text": "An option also moves with time and volatility",
+    "sub": "a stop on the premium can fire while the stock holds your level"
+   },
+   {
+    "text": "With both sides on, the first to fill cancels the other"
+   },
+   {
+    "text": "Not confirmed: test it with 1 contract first",
+    "sub": "the lesson's example is SPY; keep a TradingView alert at the stop",
+    "big": true
+   }
+  ],
+  "say": "Why does the stop sit on the stock, and not on the option price? Because your setup's stop and target are prices of the stock. An option also moves with time and with volatility. A stop on the premium can fire while the stock still holds your level. With both sides on, the first to fill cancels the other. One honest warning. The lesson page shows this on S P Y. I read it as the price of whatever stock the option is on, but I have not seen it on another name. So on your first trade, use one contract, check the working exits, and keep a TradingView alert at the stop price."
+ },
+ {
+  "kind": "image",
+  "tag": "Step 5 · check",
+  "title": "Positions: working exits must be there",
+  "img": "/shots/r_positions.png",
+  "crop": [
+   0,
+   0,
+   1280,
+   720
+  ],
+  "say": "Step five, check it. Choose positions. The card shows the entry, the mark and the open profit or loss. Under working exits you must see your stop and your target. If the position has no working exits, press protect, set the stop and the target as prices of the stock, and press attach. If the buy order did not fill, open orders and cancel it. Do not chase the price. And if an order was cancelled and you do not know why, filter the orders page by cancelled, and press the line under the chip. It gives the reason."
+ },
+ {
+  "kind": "bullets",
+  "tag": "Step 6 · the trade is open",
+  "title": "Hands off",
+  "bullets": [
+   {
+    "text": "The stop is not moved further away"
+   },
+   {
+    "text": "Express plan: take the money at the target",
+    "sub": "its floor follows open profit in real time"
+   },
+   {
+    "text": "TradingView alert rings and the position is open: close by hand"
+   },
+   {
+    "text": "Out by 21:45 Bern · never hold into the expiry close",
+    "big": true
+   }
+  ],
+  "say": "Step six. The trade is open, and your hands are off. The stop is not moved further away. On the Express plan, take the money at the target. Its floor follows your open profit in real time, so profit you give back has still raised the floor. If your TradingView alert rings and the position is still open, close it by hand. And at a quarter to ten in the evening, Bern time, you are out. Never hold a contract into its expiry close."
+ },
+ {
+  "kind": "two",
+  "tag": "Step 7 · close",
+  "title": "Four buttons on the position card",
+  "left": {
+   "head": "You use",
+   "lines": [
+    "CLOSE: sells at once",
+    "no confirm step",
+    "PROTECT: stop and target",
+    "TRIM: take some off"
+   ]
+  },
+  "right": {
+   "head": "Then check",
+   "lines": [
+    "Orders: nothing left working",
+    "History: the closed trade",
+    "ADD: not in this plan"
+   ]
+  },
+  "foot": "A long option closes at the bid.",
+  "say": "Step seven, closing. The position card has four buttons. Close sends a market order at once, with no confirm step. So only press it when you mean it. A long option closes at the bid. Protect attaches or changes the stop and the target. Trim takes some contracts off. Add buys more, and this plan does not use it. After closing, look at the orders page. Nothing should be left working. The closed trade is under history."
+ },
+ {
+  "kind": "image",
+  "tag": "Step 8 · the journal",
+  "title": "Back in the app: log it, read your room",
+  "img": "/shots/of_account.png",
+  "crop": [
+   0,
+   0,
+   1280,
+   760
+  ],
+  "say": "Step eight, back in the app. Open My trades and log the trade: the name, the contract, the number of contracts, the entry and exit premium, and whether you followed the plan. The account tab shows the Options Funding rules and your room. Compare it with the meters in Rix Trade. The platform is the one that counts."
+ },
+ {
+  "kind": "two",
+  "tag": "Careful",
+  "title": "Seven mistakes the platform lets you make",
+  "left": {
+   "head": "On the ticket",
+   "lines": [
+    "Bracket left off",
+    "A QUICK SIZE button pressed",
+    "Market entry on a wide spread",
+    "A limit under the ask"
+   ]
+  },
+  "right": {
+   "head": "After",
+   "lines": [
+    "Stop set on the option price",
+    "CLOSE pressed \"to look\"",
+    "Too much premium"
+   ]
+  },
+  "foot": "Check WORKING EXITS after every fill.",
+  "say": "Seven mistakes the platform lets you make. The bracket left off, so the position has no stop. A quick size button pressed, and you hold five contracts or more. A market entry on a wide spread. A limit under the ask that fills later, when the setup is gone. The stop set on the option price instead of the stock. Close pressed just to look. And too much premium on one trade. The cure for most of them is one habit: check working exits after every fill."
+ },
+ {
+  "kind": "bullets",
+  "tag": "Not confirmed",
+  "title": "Three things to check yourself",
+  "bullets": [
+   {
+    "text": "Stop and target on the stock's price, on names other than SPY",
+    "sub": "first trade: 1 contract, and a TradingView alert"
+   },
+   {
+    "text": "How your firm account appears in RixTrade",
+    "sub": "the firm's welcome email or support"
+   },
+   {
+    "text": "Commission per contract",
+    "sub": "the ticket shows it under COST before you send"
+   }
+  ],
+  "say": "Three things I could not confirm, because I have no account. First, that the stop and the target on the stock's price work on names other than S P Y. Test it with one contract. Second, how your Options Funding account appears in Rix Trade after you buy it. The firm's welcome email or its support will tell you. Third, the commission per contract. The ticket shows it under cost, before you send."
+ },
+ {
+  "kind": "bullets",
+  "tag": "Keep this",
+  "title": "From the card to the order",
+  "bullets": [
+   {
+    "text": "1 · Card says CALLS or PUTS on a closed candle"
+   },
+   {
+    "text": "2 · Chain: 5 to 14 days · delta 0.50 to 0.65 · click the ASK"
+   },
+   {
+    "text": "3 · Ticket: quantity typed · limit at the ask · RISK on"
+   },
+   {
+    "text": "4 · Positions: WORKING EXITS shows stop and target"
+   },
+   {
+    "text": "5 · Hands off · out by 21:45 Bern · log it",
+    "big": true
+   }
+  ],
+  "say": "Keep this next to the screen. One, the card says calls or puts on a closed candle. Two, the chain: five to fourteen days, delta zero point five to zero point six five, click the ask. Three, the ticket: quantity typed, limit at the ask, risk switched on, stop and target as stock prices. Four, positions: working exits shows the stop and the target. Five, hands off, out by a quarter to ten in the evening, and log the trade. This is education, not financial advice.",
+  "foot": "From RixTrade's lesson pages, read 21 Dec 2026. Not financial advice."
+ }
+]

@@ -144,3 +144,9 @@ Left over from the copy and not loaded by anything: `lib/rebuild.js`, `public/st
 ## Guide v2.0 (20 December 2026)
 
 `guide/OPTIONS_Funding_50K_Guide.pdf` is rewritten on the two setups of this app, the Level Break and Goldorack: the plan on one page, the levels, each setup step by step, the contract and the number of contracts, the routine with the app and with TradingView only, the order, the day in Bern time, and the limits of the 60-day count.
+
+## The RixTrade platform (21 December 2026)
+
+- `guide/Options_Funding_Platform_Guide.pdf` (10 pages) and `video/Options_Funding_Platform_Tutorial.mp4` (11 minutes): from the CALLS or PUTS card in the app to one order in RixTrade with stop and target on the stock's price. Steps from rixtrade.com/how-to-use and the firm's FAQ; the platform pictures are sketches.
+- `guide/OPTIONS_Funding_50K_Guide` is now v2.1: Part 11 no longer says the platform has no stop orders.
+- The video is built with the recorder in the GoldorackStocks project (`video/build.mjs of_platform.json`).

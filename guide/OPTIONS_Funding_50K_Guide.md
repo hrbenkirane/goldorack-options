@@ -1,6 +1,6 @@
 # OPTIONS: two setups, step by step
 
-**The Level Break and Goldorack on an Options Funding $50,000 account. With the app and without it.** · v2.0 · December 2026
+**The Level Break and Goldorack on an Options Funding $50,000 account. With the app and without it.** · v2.1 · December 2026
 Buy calls and puts only · Risk $400 a trade in the evaluation · $200 a trade when funded
 
 > You already know how to read a chart, place a stop and size a trade.
@@ -105,7 +105,7 @@ As published on optionsfunding.co/rules and the home page, read 20 December 2026
 - **Platform:** RixTrade, in the browser. Orders are placed by hand, at the live quote.
 - **Same-day expiries (0DTE), news and earnings:** allowed. This guide does not use same-day expiries or overnight holds.
 
-**Not published on the pages I read:** a limit on contracts or premium per trade, stop-loss or take-profit orders on the platform, commissions per contract, and a step-by-step order guide. Plan to do your analysis in TradingView and to close positions by hand.
+**Not published on the pages I read:** a limit on contracts or premium per trade, and commissions per contract. The platform has its own lesson pages (rixtrade.com/how-to-use): they show a ticket with a stop and a target attached. The firm says RixTrade has no price chart yet, so you do your analysis in TradingView.
 
 **Express or Growth?** A comparison of the published rules, not a recommendation: **Express** is cheaper and has the lower target, but its floor follows your open profit in real time, so a trade that goes $600 up and comes back to zero has moved your floor up by $600. **Growth** costs more and needs $1,000 more profit, but the floor only moves at the close, and it is $500 wider.
 
@@ -278,8 +278,8 @@ The app is **GoldorackOptions**, at http://localhost:8791.
 4. The card proposes a **contract** (expiry, strike, delta, bid, ask, spread) and the **number of contracts** for $400 and for $200.
 5. **Check the quote on the platform.** The app's option prices are about 15 minutes late.
 6. Buy in the platform (Part 11).
-7. **Set alerts on the stock** at the stop price and the target price.
-8. When the stock gets to one of them, **close the option at once**, by hand.
+7. In the ticket, attach the **stop and the target on the stock's price** (Part 11). Also set an **alert on the stock** at the stop price as a backup.
+8. If the alert rings and the position is still open, **close the option at once**, by hand.
 9. Log the trade in **My trades**.
 
 No Level Break by 16:30: look at the **Goldorack** tab until 17:00. After that, no new trade.
@@ -317,16 +317,17 @@ The file `tradingview/goldorack-options-dashboard.pine` is the dashboard. Open t
 
 ## Part 11. The order on the platform
 
-I have no account at the firm, so I have not seen the platform. These are the steps in general words; the buttons may be named differently.
+The full walk-through, with pictures, is in its own guide: **Options_Funding_Platform_Guide.pdf**. In short, from RixTrade's lesson pages (I have no account at the firm, so I have not used the platform):
 
-1. Open the **option chain** of the stock.
-2. Choose the **expiry**, then the **strike**, on the **call** side or the **put** side.
-3. **Buy to open.** Type the number of contracts.
-4. Read the order once: symbol, expiry, strike, call or put, contracts, the ask price. The firm fills at the ask.
-5. Send it. Check that the position shows the right contract and number.
-6. **To close:** sell the same contract, the same number. The firm fills at the bid.
+1. **Options Chain**: search the ticker, choose the **expiration**, find the **strike** on the **call** side or the **put** side.
+2. **Click the ask** of the contract. The ticket opens with a Buy leg of 1.
+3. Type the **quantity**. Entry **Limit** at the ask: the line under the price must read "Fills at this quote".
+4. Switch **RISK** on and set **STOP LOSS** and **TAKE PROFIT** as prices of the **stock**. The first to fill cancels the other.
+5. Read **TOTAL COST**, then press the button. It reads, for example, **BUY Long Call (Bracket)**.
+6. **Positions**: the card must show your stop and target under **WORKING EXITS**. If not, press **PROTECT** and attach them.
+7. **To close by hand:** the **CLOSE** button sells at the bid at once, with no confirm step.
 
-The firm's pages do not mention stop-loss or take-profit orders on the platform. So your stop is an **alert on the stock** in TradingView, and your hand.
+Keep an **alert on the stock** in TradingView at the stop price as a backup, and test the stop on the stock's price with one contract first (the platform guide, Part 13, says why).
 
 ---
 
