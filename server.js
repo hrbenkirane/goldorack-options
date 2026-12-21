@@ -23,6 +23,7 @@ import { makeTrade, journalView, tradesCsv } from './lib/journal.js';
 import * as premarket from './lib/premarket.js';
 import { openDb, stats, csv } from './lib/db.js';
 import { TvStream } from './lib/tvlive.js';
+import { deskStatus } from './lib/tvdesk.js';
 // lib/aziz.js (the stock app's other entries) is not used here. It stays in lib/ and importable, for the second
 // entry strategy ("Options setup", now the Level Break tab: lib/levelbreak.js) that is to come: the 5-minute candles of every option pick are in S.raw.
 
@@ -99,7 +100,7 @@ async function refreshScan() {
     // anything else is not a trade (tier 3). There is no tier 2 here: that is the stock app's AtradeZ pick.
     const tier = (c) => (c.score >= 60 && c.aziz ? 1 : 3);
     S.lists = { option: withNews.map((c) => ({ ...c, tier: tier(c) })).sort((a, b) => a.tier - b.tier || b.score - a.score) };
-    S.scan = { t: sc.t, found: sc.rows.length };
+    S.scan = { t: sc.t, found: sc.rows.length, live: sc.live, rtRows: sc.rtRows, desk: deskStatus() };
     await recordScan(ph);
     note('scan');
   } catch (e) { note('scan', e); }
@@ -368,7 +369,7 @@ async function tick(force = false) {
   S.busy = true;
   try {
     const ph = phaseNow(), now = Date.now();
-    const scanEvery = ph.phase === 'closed' ? 30 * 60e3 : 2 * 60e3, setupEvery = ph.phase === 'closed' ? 15 * 60e3 : ph.phase === 'open' ? 45e3 : 2 * 60e3;
+    const scanEvery = ph.phase === 'closed' ? 30 * 60e3 : S.scan?.live ? 60e3 : 2 * 60e3, setupEvery = ph.phase === 'closed' ? 15 * 60e3 : ph.phase === 'open' ? 45e3 : 2 * 60e3;
     // while the market is open nothing slow is started just before a 5-minute candle closes: the pass at the close
     // (see "the clock" below) must not wait behind a scan
     const toClose = 300 - ((now / 1000) % 300), busyClose = !force && ph.phase === 'open';

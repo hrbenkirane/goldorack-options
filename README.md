@@ -66,7 +66,7 @@ The same rule is in the TradingView indicator `tradingview/goldorack-options-das
 
 ## How a pick is made
 
-1. **Scanner** (`lib/scan.js`): TradingView's screener, about 15 minutes delayed. Companies worth $2 billion or more, share price $15 or more, 2 million shares a day on average, a gap of 1.5% or more either way, 50,000+ shares before the open. Each gets a score from 0 to 100.
+1. **Scanner** (`lib/scan.js`): TradingView's screener: real time through the signed-in TradingView desktop app (`lib/tvdesk.js`, since 21 December 2026), else about 15 minutes delayed. Companies worth $2 billion or more, share price $15 or more, 2 million shares a day on average, a gap of 1.5% or more either way, 50,000+ shares before the open. Each gets a score from 0 to 100.
 2. **Qualifies**: the stock passes every rule of the gappers scan from Andrew Aziz's book (gap 2%+, 50,000+ shares pre-market, average volume 500,000+, ATR 50 cents+, relative volume 1.5+ after the open, a catalyst) and scores 60 or more. Anything else is no trade.
 3. **Entry** (`lib/setup.js`): Goldorack on the stock's 5-minute candles, inside the trade window. All four: EMA 9 > 20 > 50 > 200, price above VWAP, RSI above its average and between 57 and 86, four green Genesis Matrix dots. The mirror image is the short signal (RSI 34 to 43).
 4. **Contract** (`lib/options.js`): Nasdaq's delayed option chain. The nearest expiry 5 to 21 days away, the strike with a delta closest to 0.55, a spread of 10% or less. Options are only bought.
@@ -111,7 +111,7 @@ Firms change their rules. Read the firm's page and edit `lib/firms.js`.
 
 - 5-minute candles: Yahoo Finance, fetched the moment a candle closes. A signal is on the page three to four seconds after the close.
 - Live prices between candles: a stream from TradingView's chart feed (`lib/tvlive.js`).
-- Scanner numbers and option quotes: about 15 minutes late, because their sources are. Take the live premium from your platform.
+- Option quotes: about 15 minutes late, because their source is. Scanner numbers are real time while the TradingView desktop app is open, else 15 minutes late. Take the live premium from your platform.
 
 ## The database
 
