@@ -160,7 +160,7 @@ function liveTabs() {
       const e = L[id]; if (e.state !== 'go' || x.tier >= 3 || e.plan.stopPts < 0.1 - 1e-9) continue;
       const key = id + x.sym + e.trade.t; if (liveAlerted.has(key)) continue; liveAlerted.add(key);
       if (!alertsOn) continue;
-      try { const ac = new AudioContext(), o = ac.createOscillator(), gn = ac.createGain(); o.connect(gn); gn.connect(ac.destination); o.frequency.value = T.hz; gn.gain.value = 0.08; o.start(); o.stop(ac.currentTime + 0.35); } catch { /* no sound available */ }
+      signalTone(T.hz);
       if (window.Notification?.permission === 'granted') new Notification(T.brand + ' ' + T.defs[id].name, { body: `${x.sym}: buy near ${px(e.plan.entry)}, stop ${px(e.plan.stop)}.` });
     } }
   }

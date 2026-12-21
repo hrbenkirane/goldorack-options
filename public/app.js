@@ -96,6 +96,25 @@ function clocks() {
 clocks();
 setInterval(clocks, 1000);
 
+// The alert for a BUY signal: five seconds long, ten short beeps (two a second), so it is heard from across the room.
+// One sound at a time: a second signal inside the five seconds does not start a second sound on top.
+let toneUntil = 0;
+function signalTone(hz = 880, seconds = 5) {
+  if (Date.now() < toneUntil) return;
+  toneUntil = Date.now() + seconds * 1000;
+  try {
+    const a = new AudioContext(), t0 = a.currentTime;
+    for (let i = 0; i < seconds * 2; i++) {
+      const o = a.createOscillator(), g = a.createGain(), t = t0 + i * 0.5;
+      o.connect(g); g.connect(a.destination); o.frequency.value = i % 2 ? hz * 1.25 : hz;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+      o.start(t); o.stop(t + 0.4);
+    }
+    setTimeout(() => a.close().catch(() => {}), seconds * 1000 + 500);
+  } catch { /* no sound available */ }
+}
+window.signalTone = signalTone;
+
 // ---------------------------------------------------------------- pick cards
 function ring(score) {
   const r = 30, c = 2 * Math.PI * r, col = score >= 75 ? css('--good') : score >= 60 ? css('--s1') : css('--s4');
@@ -262,12 +281,12 @@ function alertCheck() {
     const id = mode + c.sym + t.since; if (alerted.has(id)) continue; alerted.add(id);
     if (!alertsOn) continue;
     const msg = `${c.sym}: ${t.headline}, grade ${t.grade}.${t.opt?.ok ? ' ' + t.opt.label + '.' : ''} Stock entry ${px(t.plan.entry)}, stock stop ${px(t.plan.stop)}.`;
-    try { const a = new AudioContext(), o = a.createOscillator(), gn = a.createGain(); o.connect(gn); gn.connect(a.destination); o.frequency.value = 880; gn.gain.value = 0.08; o.start(); o.stop(a.currentTime + 0.35); } catch { /* no sound available */ }
+    signalTone(880);
     if (window.Notification?.permission === 'granted') new Notification('GoldorackOptions signal', { body: msg });
   }
 }
 function alertButton() { $('notify').textContent = alertsOn ? '🔔 Alerts on' : '🔕 Alerts off'; }
-$('notify').onclick = async () => { alertsOn = !alertsOn; localStorage.setItem('gp.alerts', alertsOn ? '1' : '0'); if (alertsOn && window.Notification && Notification.permission === 'default') await Notification.requestPermission(); alertButton(); };
+$('notify').onclick = async () => { alertsOn = !alertsOn; localStorage.setItem('gp.alerts', alertsOn ? '1' : '0'); if (alertsOn) signalTone(); /* lets you hear the five-second alert when you switch it on */ if (alertsOn && window.Notification && Notification.permission === 'default') await Notification.requestPermission(); alertButton(); };
 
 // ---------------------------------------------------------------- settings
 const FIELDS = [

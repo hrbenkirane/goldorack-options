@@ -120,7 +120,7 @@ function levelBreakTab() {
     goes++;
     const id = 'lb' + x.sym + L.trade.t; if (lbAlerted.has(id)) continue; lbAlerted.add(id);
     if (!alertsOn) continue;
-    try { const a = new AudioContext(), o = a.createOscillator(), gn = a.createGain(); o.connect(gn); gn.connect(a.destination); o.frequency.value = 1320; gn.gain.value = 0.08; o.start(); o.stop(a.currentTime + 0.35); } catch { /* no sound available */ }
+    signalTone(1320);
     if (window.Notification?.permission === 'granted') new Notification('GoldorackOptions: Level Break', { body: `${x.sym}: ${L.headline}.${L.opt?.ok ? ' ' + L.opt.label + '.' : ''} Stock entry ${px(L.trade.entry)}, stock stop ${px(L.trade.stop)}.` });
   }
   const dot = $('dot-levelbreak'); if (dot) dot.hidden = !goes;
