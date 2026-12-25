@@ -6,3 +6,6 @@ data/
 certs/
 video/.build/
 research/cache/
+
+# videos stay on this computer
+video/*.mp4

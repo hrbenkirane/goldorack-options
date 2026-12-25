@@ -19,8 +19,8 @@
     bars.forEach((b, i) => { s += candle(X(i), { o: b[1], h: b[2], l: b[3], c: b[4] }, Y, bw); });
     const lab = [[q.vwap[end - 1], 'VWAP', '--ink'], ...(o.line === false ? [] : [[q.line[end - 1], 'Break line', '--ink']])].map(([v, k, c]) => ({ k, c, y: Y(v) })); if (o.order) lab.push({ k: '', y: Y(q.stop) }); lab.sort((a, b) => a.y - b.y); for (let i = 1; i < lab.length; i++) if (lab[i].y - lab[i - 1].y < 17) lab[i].y = lab[i - 1].y + 17; for (const m of lab) if (m.k) s += T(w - R + 8, m.y + 5, m.k, { z: 13, w: 600, c: m.c });
     if (o.entry !== false) { const ey = Y(q.bars[q.k][2]) - 8; s += `<path d="M${X(q.k)} ${ey} l-8 -13 h16 Z" fill="var(--accent)"/>` + T(Math.max(40, X(q.k)), ey - 19, 'BUY PUT', { z: 13, w: 750, a: 'middle', c: '--accent', halo: 1 }); }
-    if (o.exits) for (const [r, k] of [[q.res.r1, '1:1'], [q.res.r2, '1:2']]) if (r && r.how === 'target') { const i = (r.hm - 575) / 5; if (i < n && !(k === '1:2' && q.res.r1?.hm === r.hm)) s += `<circle cx="${X(i)}" cy="${Y(bars[i][4])}" r="7" fill="var(--surface)" stroke="var(--good)" stroke-width="3"/>` + T(X(i), Y(bars[i][3]) + 24, k, { z: 13, w: 700, a: 'middle', c: '--good' }); }
-    for (let i = 0; i < n; i += Math.max(6, Math.round(n / 6 / 6) * 6)) s += T(X(i), h - 9, hm(q.bars[i][0]), { z: 12, a: i ? 'middle' : 'start', c: '--muted' });
+    if (o.exits) for (const [r, k] of [[q.res.r1, '1:1'], [q.res.r2, '1:2']]) if (r && r.how === 'target') { const i = (r.hm - 575) / 5; if (i < n && !(k === '1:2' && q.res.r1?.hm === r.hm)) s += `<circle cx="${X(i)}" cy="${Y(bars[i][4])}" r="7" fill="var(--surface)" stroke="var(--good)" stroke-width="3"/>` + T(X(i) - 13, Y(bars[i][4]) + 5, k, { z: 13, w: 700, a: 'end', c: '--good', halo: 1 }); }
+    for (let i = 0; i < n; i += 6 * Math.ceil(52 / (6 * st))) s += T(X(i), h - 9, hm(q.bars[i][0]), { z: 12, a: i ? 'middle' : 'start', c: '--muted' });
     return svg(w, h, o.alt || `${q.sym} on ${q.d}, 5-minute candles`, s);
   }
   // the 24 days before: daily candles and the 20-day average
