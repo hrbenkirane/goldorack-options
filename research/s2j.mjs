@@ -1,0 +1,2 @@
+import fs from 'node:fs'; const t = {}; for (const l of fs.readFileSync(0, 'utf8').trim().split('\n')) for (const [k, v] of Object.entries(JSON.parse(l))) { t[k] ??= [0, 0, 0, 0, 0]; v.forEach((x, i) => (t[k][i] += x)); }
+for (const [k, [n, c, a, b, e]] of Object.entries(t)) { const [g, l, s] = k.split('|'); console.log(g.padEnd(19), l.padEnd(20), s === 'o' ? 'own stop' : '2xATR   ', 'n', String(n).padStart(6), 'cost', ((100 * c) / n).toFixed(0).padStart(3) + '% of risk | avg option R: 1R', (a / n).toFixed(3), '| 2R', (b / n).toFixed(3), '| to close', (e / n).toFixed(3)); }

@@ -1,0 +1,3 @@
+import { rows, stat, fmt, X, STR, SPLIT, ETF } from './rows.mjs'; const tf = process.argv[2], R = rows(tf);
+console.log('\n#####', tf, 'on the stock, no costs. search =', tf === 'm15' ? 'June 2025 - June 2026' : 'n/a (6 months only)', '| all names, all entries until 15:00');
+for (let s = 0; s < STR.length; s++) for (const dir of [1, -1]) { const A = R.filter((r) => r[X.st] === s && r[X.dir] === dir); const z = (c, tg, L) => fmt(stat(L, (r) => r[X[c + tg]], (r) => r[X[c + tg]] >= Math.min(tg, 90) - 1e-9)); const T = tf === 'm15' ? A.filter((r) => r[X.d] < SPLIT) : A; console.log(STR[s].padEnd(8), dir > 0 ? 'calls' : 'puts ', '| own stop 1R', z('o', 1, T), '| 2R', z('o', 2, T), '| 2xATR 1R', z('a', 1, T), '| 2R', z('a', 2, T)); }

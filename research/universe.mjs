@@ -1,0 +1,8 @@
+// The busy names an options trader can use: price 15+, 2 million shares a day, 5 billion dollars or more, ranked by money traded per day (90-day average). -> cache/uni.json
+import fs from 'node:fs';
+const C = ['name', 'exchange', 'description', 'close', 'average_volume_90d_calc', 'market_cap_basic', 'sector', 'Volatility.M', 'ATR'];
+const r = await (await fetch('https://scanner.tradingview.com/america/scan', { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0' }, body: JSON.stringify({ columns: C, filter: [{ left: 'close', operation: 'greater', right: 15 }, { left: 'average_volume_90d_calc', operation: 'greater', right: 2e6 }, { left: 'market_cap_basic', operation: 'greater', right: 5e9 }, { left: 'type', operation: 'in_range', right: ['stock', 'dr'] }], sort: { sortBy: 'average_volume_90d_calc', sortOrder: 'desc' }, range: [0, 900] }) })).json();
+const L = r.data.map((x) => ({ tv: x.s, sym: x.d[0], name: x.d[2], px: x.d[3], vol: x.d[4], cap: x.d[5], sector: x.d[6], usd: x.d[3] * x.d[4] })).filter((x) => /^[A-Z]+$/.test(x.sym)).sort((a, b) => b.usd - a.usd);
+const etf = [['AMEX:SPY', 'SPY'], ['NASDAQ:QQQ', 'QQQ'], ['AMEX:IWM', 'IWM'], ['AMEX:DIA', 'DIA'], ['NASDAQ:SMH', 'SMH'], ['AMEX:XLE', 'XLE'], ['AMEX:XLF', 'XLF'], ['AMEX:GLD', 'GLD'], ['AMEX:SLV', 'SLV'], ['NASDAQ:TLT', 'TLT']].map(([tv, sym]) => ({ tv, sym, etf: true }));
+const U = [...etf, ...L.slice(0, 200)]; fs.writeFileSync(new URL('./cache/uni.json', import.meta.url), JSON.stringify(U));
+console.log(r.totalCount, 'names match,', U.length, 'taken; smallest $ volume a day', Math.round(L[199].usd / 1e6) + 'M'); console.log(L.slice(0, 200).map((x) => x.sym).join(' '));

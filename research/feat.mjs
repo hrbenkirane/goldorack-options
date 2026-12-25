@@ -1,0 +1,10 @@
+import { R, st, f, X, STR, SPLIT, LEGS } from './idx_stats.mjs'; const A = R.filter((r) => r[X.d] < SPLIT), B = R.filter((r) => r[X.d] >= SPLIT);
+console.log('all, by option'); LEGS.forEach((l, i) => console.log(l[0].padEnd(12), [1, 2, 99].map((t) => t + 'R ' + f(st(A, `L${i}T${t}`, t)) + ' / ' + f(st(B, `L${i}T${t}`, t))).join(' | ')));
+const F = []; const add = (n, fn) => F.push([n, fn]); const g = (c) => (r) => r[X[c]];
+for (const c of ['sma20', 'sma50', 'pdh', 'pdc', 'vah', 'h3', 'pmh', 'onh', 'hod', 'ema', 'e50', 'e200', 'o30', 'first']) { add(c + ' yes', (r) => r[X[c]] === 1); add(c + ' no', (r) => r[X[c]] === 0); }
+for (const k of [0, 1, 2]) { add('others above VWAP ' + k, (r) => r[X.agree] === k); add('others past their open ' + k, (r) => r[X.agreeO] === k); }
+const bins = (c, cuts) => { for (let i = 0; i <= cuts.length; i++) { const lo = i ? cuts[i - 1] : -1e9, hi = i < cuts.length ? cuts[i] : 1e9; add(`${c} ${i ? lo : ''}..${i < cuts.length ? hi : ''}`, (r) => r[X[c]] >= lo && r[X[c]] < hi); } };
+bins('vix', [14, 17, 20, 25]); bins('dvix', [-1, 0, 1]); bins('gap', [-.5, -.15, .15, .5]); bins('rvol', [.7, .9, 1.1, 1.4]); bins('mom5', [-2, 0, 2]); bins('mom20', [-3, 0, 3]); bins('used', [0, .3, .6, .9]); bins('nr', [.6, .9, 1.3]); bins('hm', [600, 615, 630, 660, 690, 750, 840]); bins('stop', [.12, .2, .3, .45]); bins('vwapA', [1, 2.5, 4]); for (const d of [1, 2, 3, 4, 5]) add('weekday ' + d, (r) => r[X.dow] === d);
+for (const r of [0, 1, 2]) add(['SPY', 'QQQ', 'IWM'][r], (x) => x[X.root] === r); add('call', (r) => r[X.dir] === 1); add('put', (r) => r[X.dir] === -1);
+const rows = F.map(([n, fn]) => { const a = A.filter(fn), b = B.filter(fn); return [n, st(a, 'L1T1', 1), st(b, 'L1T1', 1), st(a, 'L1T2', 2), st(b, 'L1T2', 2), st(a, 'x2', 2), st(b, 'x2', 2)]; }).sort((p, q) => Math.min(q[3].avg, q[4].avg) - Math.min(p[3].avg, p[4].avg));
+console.log('\nfeature, option 1 day d.55: 1R early | late || 2R early | late || on the stock 2R early | late'); for (const [n, ...s] of rows) console.log(n.padEnd(26), f(s[0]), '|', f(s[1]), '||', f(s[2]), '|', f(s[3]), '||', f(s[4]), '|', f(s[5]));

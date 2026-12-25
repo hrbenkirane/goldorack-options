@@ -82,32 +82,6 @@ document.addEventListener('click', (e) => {
   if (b) { statSel.tg = b.dataset.stg; localStorage.setItem('gp.stg', statSel.tg); record(); }
 });
 
-// ---------------------------------------------------------------- the prop account
-// What the firm's percentages mean in dollars for the account chosen in Settings, and its rules in plain words.
-function accounts() {
-  const F = D.firms, s = D.settings, op = F.option, risk = op.risk;
-  const tile = (k, v, d, cls = '') => `<div class="ftile ${cls}"><div class="k">${k}</div><div class="big">${v}</div><div class="d">${d}</div></div>`;
-  const toFail = Math.floor(op.drawdown / risk), share = (risk / op.drawdown) * 100;
-  $('firmsnote').textContent = `Rules read on the firm's own pages on ${F.checked}. Change the firm, the plan and the phase in Settings.`;
-  const common = tile('Profit target', money(op.target), `${op.pct.target}%${op.minTrades ? ' · at least ' + op.minTrades + ' trades' : ''}${op.minDays ? ' · at least ' + op.minDays + ' days' : ' · no minimum days'} · no time limit`)
-    + tile('Trailing drawdown', money(op.drawdown), `${op.pct.drawdown}%, ${esc(op.trailing)}${op.drawdownNote ? ': ' + esc(op.drawdownNote) : ': it rises with your best equity'}`)
-    + tile('Your phase', esc(op.phase), `risk ${money(risk)} a trade · ${money(op.riskEvaluation)} in the evaluation, ${money(op.riskFunded)} when funded`)
-    + tile('A full loss', share.toFixed(0) + '%', `a full loss of ${money(risk)} is ${share.toFixed(0)}% of the ${money(op.drawdown)} trailing drawdown`, share > 25 ? 'bad' : '')
-    + tile('Losses to fail at ' + money(risk), toFail, toFail < 5 ? 'very little room' : 'full losses in a row close the account', toFail < 5 ? 'bad' : '')
-    + tile('Daily loss limit', 'none', op.key === 'of' ? 'none is published: only the trailing drawdown counts' : 'only the trailing loss limit counts');
-  const own = op.key === 'of'
-    ? tile('What you may trade', 'buy only', `one leg: a long call or a long put · whitelist of ${op.whitelist} tickers · ${esc(op.platform)}`)
-      + tile('Expiry day', esc(op.expiryClose) + ' NY', `a contract that expires is closed automatically (${esc(op.expiryCloseEtf)} for ${op.expiryEtfs.map(esc).join(', ')})`)
-      + tile('Overnight', 'allowed', 'this app still plans day trades: out at the stock\'s stop or target')
-      + tile('Payout when funded', op.funded.winDays + ' days', `${op.funded.winDays} winning days of ${money(op.funded.winDayUsd)} or more in a cycle · split ${esc(op.funded.split)}`)
-      + (op.price ? tile('Price', money(op.price), `list price${op.activation ? ' · activation fee ' + money(op.activation) : ''}`) : '')
-    : (op.bestTrade ? tile('Consistency cap', money(op.bestTrade), esc(op.consistency) + ' (at the target)') : tile('Consistency', 'none', 'no consistency rule on this plan'))
-      + tile('Flat by', esc(op.flatBefore) + ' NY', 'open positions are closed at the market');
-  $('firmCards').innerHTML = `<div class="card firm">
-      <div class="fhead"><h3>${esc(op.name)} <span class="muted">options · ${esc(op.planLabel)} · $${int(op.account)} · ${esc(op.phase)}</span></h3><a href="${esc(op.url)}" target="_blank" rel="noopener">firm's rules</a></div>
-      <div class="ftiles">${common}${own}</div>
-      <details open><summary>The rules that matter for a day trade</summary><ul class="frules">${op.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></details></div>`;
-}
 // the account choices at the top of the Settings dialog: firm, plan, size and phase. The plans and the sizes are the
 // chosen firm's, so they are filled in again when the firm is changed (firmSelectsWire, called when the dialog opens).
 function firmSelects() {
@@ -147,17 +121,15 @@ function journal() {
 // The dialog. A new trade starts from the pick you are looking at (symbol, grade, size, entry); change anything.
 function tradeDialog(t) {
   editing = t && t._id ? t : null;
-  const s = D.settings, c = !editing ? current(focus) : null, tk = c?.ticket, funded = s.phase === 'Funded';
-  const v = editing || { account: 'option', sym: c?.sym || '', side: tk && tk.dir < 0 ? 'put' : 'call', contract: tk?.opt?.ok ? c.sym + ' ' + tk.opt.label : '', grade: tk && /[ABC]/.test(tk.grade) ? tk.grade : '',
-    qty: tk?.opt?.ok ? (funded ? tk.opt.size1.contracts : tk.opt.size2.contracts) || '' : '',
-    entry: tk?.opt?.ok ? tk.opt.ask : '', exit: '', pnl: '', risk: funded ? s.risk1 : s.risk2, followed: true, notes: '', t: Date.now() };
+  const s = D.settings, funded = s.phase === 'Funded', bf = !editing ? D.bb.funds.find((f) => f.sym === D.bb.first && f.put?.ok) : null; // the put of today's signal, if there is one
+  const v = editing || { account: 'option', sym: bf?.sym || '', side: 'put', contract: bf ? bf.sym + ' ' + bf.put.label : '', grade: bf?.plan.grade || '', qty: bf ? bf.put.sizes[funded ? 0 : 1].contracts || '' : '', entry: bf ? bf.put.ask : '', exit: '', pnl: '', risk: funded ? s.risk1 : s.risk2, followed: true, notes: '', t: Date.now() };
   const local = new Date(v.t - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const sel = (name, opts, cur) => `<select name="${name}">${opts.map(([val, lab]) => `<option value="${esc(val)}" ${String(val) === String(cur) ? 'selected' : ''}>${esc(lab)}</option>`).join('')}</select>`;
   $('tradeTitle').textContent = editing ? 'Change a trade' : 'Log a trade you took';
   $('tradeErr').textContent = '';
   $('tradeFields').innerHTML = `<label>Stock symbol<input name="sym" value="${esc(v.sym)}" autocomplete="off"></label>
     <label>Call or put${sel('side', [['call', 'Call'], ['put', 'Put']], v.side === 'put' ? 'put' : 'call')}</label>
-    <label>Contract<input name="contract" value="${esc(v.contract || '')}" placeholder="HPE Dec 4 $41 put"></label>
+    <label>Contract<input name="contract" value="${esc(v.contract || '')}" placeholder="IWM Dec 29 $269 put"></label>
     <label>When you entered (your time)<input name="when" type="datetime-local" value="${local}"></label>
     <label>Grade of the signal${sel('grade', [['', 'none / not a signal'], ['A', 'A'], ['B', 'B'], ['C', 'C']], v.grade || '')}</label>
     <label>Contracts<input name="qty" value="${esc(v.qty)}" inputmode="decimal"></label>

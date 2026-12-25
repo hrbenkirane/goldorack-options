@@ -11,7 +11,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { marketPhase, ny } from './lib/net.js';
+import { marketPhase, ny, getJSON } from './lib/net.js';
 import { scan, score, forOption } from './lib/scan.js';
 import { catalyst } from './lib/news.js';
 import { candles, analyze, marketSide, DEFAULTS } from './lib/setup.js';
@@ -19,6 +19,10 @@ import { chain, pick } from './lib/options.js';
 import { OPTIONS_FUNDING, DEFAULT_FIRM, firmOf, fitFirm, phaseRisk, firmsView } from './lib/firms.js';
 import { levelsView } from './lib/levels.js';
 import { levelBreak, lbStats, LB } from './lib/levelbreak.js';
+import { bounce, FUNDS, dayVol } from './lib/bounce.js';
+import { fundChain, pickPut } from './lib/contract.js';
+import { bounceView } from './lib/bounceview.js';
+import { accountView } from './lib/account.js';
 import { makeTrade, journalView, tradesCsv } from './lib/journal.js';
 import * as premarket from './lib/premarket.js';
 import { openDb, stats, csv } from './lib/db.js';
@@ -36,8 +40,12 @@ const writeJSON = (f, v) => { const p = path.join(DATA, f); fs.writeFileSync(p +
 
 // ---------------------------------------------------------------- settings (editable on the page, kept in data/settings.json)
 const SETTINGS = {
-  optionFirm: DEFAULT_FIRM,         // the prop firm (lib/firms.js): Options Funding, or Vanquish Trader
-  optionPlan: 'Express',            // its plan: Express or Growth at Options Funding
+  optionFirm: DEFAULT_FIRM,         // the prop firm (lib/firms.js): Vanquish Trader, or Options Funding
+  optionPlan: 'Basic',              // its plan
+  bbTarget: 2,                      // Bounce Break: where you sell, 1 = 1:1, 2 = 1:2
+  bbB: false,                       // Bounce Break: also trade the weaker version (grade B)
+  bbSame: false,                    // Bounce Break: false = the put expires on the next trading day, true = today
+  accBalance: 0, accPeak: 0,        // the account as you typed it on the Account page; 0 = counted from the journal
   accountOption: 50000,             // account size
   phase: 'Evaluation',              // Evaluation or Funded: decides which of the two risk sizes is the planned one
   risk1: 200, risk2: 400,           // $ risked per trade: risk1 on a funded account, risk2 in the evaluation
@@ -48,6 +56,8 @@ const SETTINGS = {
   ethicalScreen: false,             // flag banks, alcohol, tobacco, gambling, weapons
 };
 let settings = fitFirm({ ...SETTINGS, ...readJSON('settings.json', {}) });
+// 25 December 2026: the user trades options at Vanquish Trader now. Settings saved before that day are moved over once.
+if (!settings.firm26) { settings = fitFirm({ ...settings, optionFirm: 'Vanquish Trader', optionPlan: 'Basic', accountOption: 50000, firm26: true }); writeJSON('settings.json', settings); }
 const hm = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + (m || 0); };
 const setupCfg = () => ({ ...DEFAULTS, risk1: settings.risk1, risk2: settings.risk2, atrMult: settings.atrMult, window: [hm(settings.windowStart), hm(settings.windowEnd)] });
 const phaseNow = () => marketPhase(Date.now() / 1000, [hm(settings.windowStart), hm(settings.windowEnd)]);
@@ -55,7 +65,7 @@ const phaseNow = () => marketPhase(Date.now() / 1000, [hm(settings.windowStart),
 // ---------------------------------------------------------------- state
 // raw: the 5-minute candles of SPY, QQQ and every tracked option pick (lib/setup.js candles()), kept between passes
 // lb: the Level Break state of every tracked pick (lib/levelbreak.js)
-const S = { scan: null, lists: { option: [] }, raw: new Map(), an: new Map(), lb: new Map(), chains: new Map(), market: null, extra: [], errors: {}, busy: false };
+const S = { scan: null, lists: { option: [] }, raw: new Map(), an: new Map(), lb: new Map(), chains: new Map(), market: null, extra: [], errors: {}, busy: false, bb: new Map(), bbChain: new Map(), vol: null };
 const db = await openDb(path.join(DATA, 'db')); // signals, scans and days: see lib/db.js
 const PICKS = 4;
 
@@ -64,16 +74,17 @@ const note = (k, e) => { if (e) S.errors[k] = String(e.message || e); else delet
 // ---------------------------------------------------------------- real time
 // rev counts the versions of the page data; open pages wait on /api/events and fetch the new state when it changes.
 let rev = 0;
-const watchers = new Set(), pxDirty = new Set(), px = new Map(), tvName = new Map(), lastT = new Map();
+const watchers = new Set(), pxDirty = new Set(), px = new Map(), tvName = new Map(), lastT = new Map(), barNow = new Map(), barDirty = new Set(); let lastBar = 0;
 const tell = (text) => { for (const w of watchers) w.write(text); };
 function publish() { rev++; tell(`data: ${rev}\n\n`); }
-const INDEX_TV = { SPY: 'AMEX:SPY', QQQ: 'NASDAQ:QQQ' };
+const INDEX_TV = { SPY: 'AMEX:SPY', QQQ: 'NASDAQ:QQQ', IWM: 'AMEX:IWM' };
 // live prices of the tracked stocks: TradingView's stream of 5-minute candles (Cboe One, real time, pre-market too).
 // Only the price is taken from it; the candles the setup is judged on stay Yahoo's, which carry the full volume.
 const stream = new TvStream({ resolution: '5', bars: 2, extended: true, log: (m) => console.log(new Date().toLocaleTimeString('en-GB'), m), onBar: (tv, b) => {
   const sym = tvName.get(tv);
   if (!sym || b.t < (lastT.get(sym) || 0)) return;
   lastT.set(sym, b.t); px.set(sym, { price: b.c, at: Date.now() }); pxDirty.add(sym);
+  if (INDEX_TV[sym]) { barNow.set(sym, b); barDirty.add(sym); }
 } });
 function followStream() {
   tvName.clear();
@@ -113,10 +124,12 @@ const tracked = () => [...new Set(S.lists.option.slice(0, PICKS).map((c) => c.sy
 async function refreshSetups(quick = false) {
   const cfg = setupCfg();
   const syms = tracked();
-  await Promise.all(['SPY', 'QQQ', ...syms].map(async (sym) => {
-    try { S.raw.set(sym, await candles(sym, S.raw.get(sym))); note('candles ' + sym); } catch (e) { note('candles ' + sym, e); }
+  // the three funds need 60 days of candles (20-day average), the stocks one month
+  await Promise.all(['SPY', 'QQQ', 'IWM', ...syms.filter((s) => !FUNDS.some((f) => f.sym === s))].map(async (sym) => {
+    try { S.raw.set(sym, await candles(sym, S.raw.get(sym), FUNDS.some((f) => f.sym === sym) ? '60d' : '1mo')); note('candles ' + sym); } catch (e) { note('candles ' + sym, e); }
   }));
   S.market = marketSide({ SPY: S.raw.get('SPY'), QQQ: S.raw.get('QQQ') }, cfg);
+  await refreshBounce(quick);
   for (const sym of syms) {
     try { S.an.set(sym, S.raw.has(sym) ? analyze(S.raw.get(sym), cfg) : { ok: false, why: 'No candles for this stock.' }); }
     catch (e) { S.an.set(sym, { ok: false, why: String(e.message || e) }); }
@@ -131,6 +144,33 @@ async function refreshSetups(quick = false) {
     try { S.chains.set(sym, await chain(sym, settings.optMaxDte)); } catch (e) { S.chains.set(sym, { t: Date.now(), err: String(e.message || e) }); }
   }));
   await keep();
+}
+
+// ---------------------------------------------------------------- Bounce Break (lib/bounce.js): the put setup on QQQ, SPY and IWM
+// The volatility of the day comes from the index options themselves (VIX9D, VIX, VXN, RVX of the last close), once an hour.
+async function refreshVol() {
+  if (S.vol && Date.now() - S.vol.t < 3600e3) return;
+  const last = async (s) => { const j = await getJSON('https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(s) + '?range=5d&interval=1d', { tries: 2 }), q = j.chart.result[0].indicators.quote[0].close.filter((x) => x != null); return q.at(-1); };
+  const [vix9d, vix, vxn, rvx] = await Promise.all(['^VIX9D', '^VIX', '^VXN', '^RVX'].map((s) => last(s).catch(() => null)));
+  if (vix9d && vix) S.vol = { t: Date.now(), vix9d, vix, own: { QQQ: vxn, SPY: null, IWM: rvx } };
+}
+async function refreshBounce(quick) {
+  const ph = phaseNow(); if (!quick) await refreshVol().then(() => note('volatility'), (e) => note('volatility', e));
+  for (const f of FUNDS) {
+    const vol = S.vol ? dayVol({ vix9d: S.vol.vix9d, vix: S.vol.vix, own: S.vol.own[f.sym] }) : null;
+    // the session the page is about: today once it is a trading day, otherwise the next one
+    try { S.bb.set(f.sym, bounce(S.raw.get(f.sym), ph.next, { hm: ph.date === ph.next ? ph.hm : 0, vol, sp: f.sp })); } catch (e) { S.bb.set(f.sym, { ok: false, why: String(e.message || e) }); }
+  }
+  if (!quick) await Promise.all(FUNDS.map(async (f) => { // option chains: every 2 minutes while the market is open
+    const hit = S.bbChain.get(f.sym); if (hit && Date.now() - hit.t < (ph.phase === 'open' ? 120e3 : 1800e3) && hit.day === ph.next) return;
+    try { S.bbChain.set(f.sym, { ...(await fundChain(f.sym, ph.next)), day: ph.next }); note('options ' + f.sym); } catch (e) { note('options ' + f.sym, e); if (hit) hit.t = Date.now() - 60e3; }
+  }));
+}
+// the app's own record of the signals, from the day this version started: written once, the result filled in, then never changed
+function bounceStats() {
+  const L = db.bb.all().filter((r) => !r.live).sort((a, b) => a.t - b.t || (a.grade > b.grade) - (a.grade < b.grade)), one = new Map(); for (const r of L) if (!one.has(r.d) && (r.grade === 'A' || settings.bbB)) one.set(r.d, r);
+  const T = [...one.values()], sum = (k, g) => { const v = T.map((r) => r.res?.[k]?.r).filter((x) => x != null); return { n: v.length, hit: v.filter((x) => x >= g - 1e-6).length, total: v.reduce((a, b) => a + b, 0) }; };
+  return { n: T.length, one: sum('r1', 1), two: sum('r2', 2), recent: L.slice(-30).reverse() };
 }
 
 // ---------------------------------------------------------------- grade and tickets
@@ -303,6 +343,15 @@ async function keep() {
     if (o.ok) doc.opt = { label: o.label, type: o.type, strike: o.strike, exp: o.exp, dte: o.dte, bid: o.bid, ask: o.ask, delta: o.delta, iv: o.iv, spreadPct: o.spreadPct, lossPer: o.lossPer, contracts: [o.size1.contracts, o.size2.contracts] };
     db.lvl.put(doc);
   }
+  // Bounce Break signals: one document per fund and day
+  for (const f of FUNDS) {
+    const x = S.bb.get(f.sym), t = x?.ok ? x.trade : null; if (!t) continue;
+    const id = 'bb:' + f.sym + ':' + t.t, old = db.bb.get(id);
+    if (old) { if (old.live && (JSON.stringify(old.res) !== JSON.stringify(t.res) || !t.res?.live)) db.bb.put({ ...old, res: t.res, live: !!t.res?.live }); continue; }
+    if (now - t.t > 6 * 3600 || now < t.t + 300 + 8) continue;
+    const o = pickPut(S.bbChain.get(f.sym), { today: x.d, spot: t.entry, stop: t.stop, hm: t.hm, vol: x.vol, sp: f.sp, same: settings.bbSame, risks: [settings.risk1, settings.risk2], cash: settings.accountOption });
+    db.bb.put({ _id: id, setup: 'bb', sym: f.sym, t: t.t, d: t.d, hm: t.hm, grade: x.plan.grade, entry: t.entry, stop: t.stop, stopPts: t.stopPts, vol: x.vol, res: t.res, live: !!t.res?.live, seen: Date.now(), risk: phaseRisk(settings), phase: settings.phase, firm: settings.optionFirm, put: o.ok ? { label: o.label, exp: o.exp, ask: o.ask, lossPer: o.lossPer, spread: o.spread } : null });
+  }
   await db.flush();
 }
 
@@ -345,6 +394,7 @@ function payload() {
     now: Date.now(), rev, live: liveView(), px: livePrices(), phase: ph, scan: S.scan, market: S.market, settings,
     option: S.lists.option.map(card), charts, levels, lb, lbStats: lbStats(db.lvl),
     stats: stats(db, DEFAULTS.targets, 'option'), errors: S.errors, targets: DEFAULTS.targets, firms: firmsView(settings), journal: journalView(db.trades),
+    bb: bounceView(ph, { bb: S.bb, chains: S.bbChain, settings, vol: S.vol, spotOf: (s) => px.get(s)?.price ?? null }), bbStats: bounceStats(), account: accountView(settings, db.trades),
   };
 }
 
@@ -407,6 +457,10 @@ setInterval(() => {
   if (pxDirty.size) { // prices to the open pages, at most four times a second
     if (watchers.size) { const o = {}; for (const s of pxDirty) o[s] = px.get(s)?.price; tell(`event: px\ndata: ${JSON.stringify(o)}\n\n`); }
     pxDirty.clear();
+  }
+  if (barDirty.size && now - lastBar >= 1000) { // the candle that is forming on the three funds, once a second: the last candle of the chart moves
+    lastBar = now; if (watchers.size) { const o = {}; for (const s of barDirty) { const b = barNow.get(s); o[s] = [b.t, b.o, b.h, b.l, b.c, b.v]; } tell(`event: bar\ndata: ${JSON.stringify(o)}\n\n`); }
+    barDirty.clear();
   }
   if (now - lastLiveWord >= 5000) { lastLiveWord = now; tell(`event: live\ndata: ${JSON.stringify(liveView())}\n\n`); } // also keeps the connection open
 }, 250);

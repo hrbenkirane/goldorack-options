@@ -2,7 +2,6 @@
 // bought call or put. The rule runs on the server (lib/levelbreak.js); D.lb[symbol] holds its state, the contract
 // and the checks, D.levels[symbol].chart the candles, D.lbStats the app's own record. Loaded after levels.js.
 let lbSym = localStorage.getItem('gp.lbsym') || '';
-const lbAlerted = new Set();
 const LB_ST = { go: 'go', in: 'late', done: 'over', over: 'over', wait: 'wait', pre: 'wait', closed: 'closed' };
 const lbR = (v) => (v >= 0 ? '+' : '') + v.toFixed(1) + 'R';
 
@@ -113,17 +112,6 @@ function levelBreakTab() {
   lbChart(c, B);
   $('lbChecks').innerHTML = (B?.checklist || []).map((k) => `<li><span class="mark ${k.ok === true ? 'y' : k.ok === false ? 'n' : ''}">${k.ok === true ? '✓' : k.ok === false ? '✗' : '?'}</span><span>${esc(k.label)}<span class="nt">${esc(k.note || '')}</span></span></li>`).join('') || '<li class="muted">The contract and prop firm checks appear with the signal.</li>';
   $('lbStats').innerHTML = lbStatsHtml();
-  // the dot on the tab, and the sound and desktop note on a new signal (a higher tone than Goldorack's)
-  let goes = 0;
-  for (const x of picks) {
-    const L = D.lb[x.sym]; if (!L.ok || L.state !== 'go') continue;
-    goes++;
-    const id = 'lb' + x.sym + L.trade.t; if (lbAlerted.has(id)) continue; lbAlerted.add(id);
-    if (!alertsOn) continue;
-    signalTone(1320);
-    if (window.Notification?.permission === 'granted') new Notification('GoldorackOptions: Level Break', { body: `${x.sym}: ${L.headline}.${L.opt?.ok ? ' ' + L.opt.label + '.' : ''} Stock entry ${px(L.trade.entry)}, stock stop ${px(L.trade.stop)}.` });
-  }
-  const dot = $('dot-levelbreak'); if (dot) dot.hidden = !goes;
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-lbsym]'); if (!b) return;
