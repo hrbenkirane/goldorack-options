@@ -76,7 +76,7 @@ Kept in `data/settings.json`: risk when funded (`risk1`, $200), risk in the eval
 
 ## The prop firm
 
-`lib/firms.js` holds **Vanquish Trader**, read on 25 December 2026 from vanquishtrader.com/plans and its help pages: the plans Options (Basic), Rapid Express, Rapid Elite and Advanced at $50,000. Options Funding stays selectable with its rules of 20 December 2026. Firms change their rules: read their page, then edit the file.
+`lib/firms.js` holds **Vanquish Trader**, read on 25 December 2026 from vanquishtrader.com/plans and its help pages, and on 26 December from its terms. **The terms allow only legal residents of the 50 US states or DC; an older help page says worldwide.** Ask the support in writing before you pay. The plans: Options (Basic), Rapid Express, Rapid Elite and Advanced at $50,000. Options Funding stays selectable with its rules of 20 December 2026. Firms change their rules: read their page, then edit the file.
 
 ## TradingView
 
@@ -84,8 +84,8 @@ Kept in `data/settings.json`: risk when funded (`risk1`, $200), risk in the eval
 
 ## The guide and the films
 
-- `guide/COMPLETE_Options_Guide_Vanquish_50K.pdf`, 48 pages, for traders who come from futures and forex: options from zero, the strategy, the 50K account with its questions, the platform, with the app and without it, the first six weeks. Built by `guide/complete.mjs` from `guide/complete_pages.mjs`; it stops when a page is too full.
-- The films are drawn by `video/render.mjs` in the GoldorackStocks project (films `ocourse`, `ostrategy`, `vanquish`): `Complete_Options_Course_Video`, `Options_Bounce_Break_How_to_Trade_Video`, `Vanquish_50K_Account_and_Platform_Video`. **Videos stay on the computer and are not in git.**
+- `guide/COMPLETE_Options_Guide_Vanquish_50K.pdf`, 49 pages, for traders who come from futures and forex: options from zero, the strategy, the 50K account with its questions, the platform, with the app and without it, the first six weeks. Built by `guide/complete.mjs` from `guide/complete_pages.mjs`; it stops when a page is too full.
+- The films are drawn by `video/render.mjs` in the GoldorackStocks project (films `ocourse`, `ostrategy`, `vanquish`, `dxtrade`): `Complete_Options_Course_Video`, `Options_Bounce_Break_How_to_Trade_Video`, `Vanquish_50K_Account_and_Platform_Video`, `Vanquish_DXtrade_Options_Tutorial` (every click on the platform, on the computer and on the phone). **Videos stay on the computer and are not in git.**
 - `guide/old/` holds the two guides from before 25 December 2026 (Goldorack and Level Break, Options Funding, RixTrade). They are out of date.
 
 ## Files

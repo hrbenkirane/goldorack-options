@@ -129,3 +129,8 @@ th.alt, td.alt { background: var(--surface-2); } td.alt:first-of-type, th.alt:fi
 @media (max-width: 1100px) { .ico.snd { width: 36px; padding: 0; justify-content: center; } .ico.snd span { display: none; } }
 @media (max-width: 420px) { .rbn { font-size: 25px; } .rbox { padding: 11px; } .rbh span { margin-left: 0; width: 100%; } }
 #buybar em { font-style: normal; font-size: 13px; opacity: .9; text-decoration: underline; }
+.joinbox { border-left: 5px solid var(--warn); margin-bottom: 14px; } .joinbox h3 { margin: 0 0 10px; } .joinbox p { margin: 12px 0 0; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.jtwo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .jtwo > div { background: var(--warnbg); border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px; font-size: 14.5px; line-height: 1.45; } @media (max-width: 700px) { .jtwo { grid-template-columns: 1fr; } }
+/* a window between phone and desktop: the menu keeps its place, the name and the second clock line go */
+@media (min-width: 821px) and (max-width: 1130px) { .top h1, .top .zones { display: none; } .top { gap: 10px; } }
+@media (min-width: 821px) and (max-width: 960px) { .mainnav a { padding: 8px 6px; font-size: 13px; } .actions { gap: 0; } .top { padding: 8px 12px; } }
